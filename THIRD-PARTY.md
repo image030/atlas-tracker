@@ -1,0 +1,1 @@
+See notices/ for the Node.js license and bundled notices and the Microsoft WebView2 SDK license and notices. No runtime or SDK binaries are distributed here. Windows, .NET Framework and Edge WebView2 Runtime are external dependencies. Obtain Node from https://nodejs.org/dist/v24.24.0/ and SDK from https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4443.33 .

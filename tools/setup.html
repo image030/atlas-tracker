@@ -1,0 +1,437 @@
+<style>
+#streamBanner{background:var(--light);color:#061722;font-weight:700}header img{width:160px;height:54px;object-fit:contain}header{justify-content:flex-start}#status{margin-left:auto}#hub label input{display:block}#petEffect{overflow-wrap:anywhere}
+main{padding-top:24px;max-width:1180px}header{margin-bottom:20px;padding:0 0 0 18px}h1{font-size:26px;margin:0}header small{font-size:11px}#status{font-size:13px}#hub{display:grid;grid-template-columns: minmax(240px,1fr) minmax(260px,1fr);gap:14px}
+#hub>section{margin:0;padding:20px 22px;position:relative}#hub input:not([type=checkbox]){width:100%;min-width:0}#hub label input{display:block}#hub #pet{width:100%}#hub #petEffect{font-size:13px;margin:6px 0;color:var(--tone)}#hub label{font-size:13px;display:block}#hub .row{gap:8px;margin-top:8px;flex-wrap:nowrap}#hub .row>label{flex:1;min-width:0}
+#hub :is(input,select,button){padding:8px 10px;font-size:14px}#hub button{white-space:nowrap}#hub small{font-size:11px;font-weight:650}#profile{flex:1;min-width:0}#hub .profile{background:radial-gradient(ellipse at 100% 0,color-mix(in srgb,var(--light) 14%,transparent),transparent 80%),var(--ink)}#hub #start{background:var(--light);color:#061722;font-weight:700;flex:1}#hub #petState[aria-pressed=true]{border-color:var(--light);color:var(--light);background:var(--ink)}
+#hub .track{height:7px;overflow:hidden;border-radius:4px;background:#ffffff18;margin:5px 0 12px}.track i{display:block;height:100%;background:linear-gradient(90deg,var(--tone),var(--light));width:0;transition:width .35s}.trackrow{display:flex;justify-content:space-between;font-size:13px;color:#bfd0de;margin-top:12px}
+#hub .profileNote,#hub #networkLabel{font-size:12px;margin:8px 0 0}#profileNote{color:#ffd58b}#hub #logrow input{flex:1}#hub details{font-size:13px}#hub #share{vertical-align:middle}
+#pages{display:flex;gap:8px;overflow:auto;margin:0 0 16px;border-bottom:1px solid #ffffff25}#pages button{white-space:nowrap;border:none;border-radius:0;color:#aabed2;background:none;padding:9px 15px;border-bottom:3px solid transparent}#pages button[aria-current=true]{border-color:var(--light);color:var(--light)}#pages button:hover{color:white}main>[hidden],#hub[hidden],#hub [hidden]{display:none!important}.toolbar{margin:14px 0;font-size:13px}.toolbar input,.toolbar button{padding:7px 10px}.toolbar label{margin-left:auto}.grid article{padding:13px 17px;font-size:13px}.combat .stats{justify-content:space-between}.deck .caution{margin:10px 0;font-size:13px}#notice{min-height:0}#sync:empty{display:none}.mini #pages{display:none}.mini #hub{display:none}#kitInfo{color:var(--tone);font-size:13px}#hub #budget{width:92px}#hub #petBonus{width:70px}#hub #pet{min-width:70px}#hub #petState{min-width:70px}#hub #profileName{flex:1}
+@media(max-width:750px){#hub{grid-template-columns:1fr}#hub>section{padding:14px}#pages button{padding:7px 8px}#hub .row{flex-wrap:wrap}#hub #logrow{flex-wrap:nowrap}.toolbar label{margin:0}}
+
+main.preflight:not(.expanded) > [data-view="hunt"]:not(#hub):not(#notice),main.preflight:not(.expanded) #targets,main.preflight:not(.expanded) #quickHud,main.preflight #streamBanner,main:not(.preflight) .beforeHunt{display:none!important}
+#hub .intro{background:linear-gradient(140deg,color-mix(in srgb,var(--light) 9%,var(--ink)),var(--ink));display:flex;flex-direction:column;justify-content:center;gap:12px}
+#hub .intro h2{font-size:clamp(22px,2.4vw,30px);margin:0;line-height:1.16}
+#hub .intro p{font-size:14px;line-height:1.55;margin:0;color:#c3d5e5}
+#hub .intro .row{flex-wrap:wrap;margin:0}
+#hub #whereLog{color:var(--tone);margin:10px 0 16px}
+#hub #whereLog p{font-size:13px;line-height:1.5}
+#hub #quickLog{margin:0 0 10px;color:var(--light)}
+#hub #profileNote:empty{display:none}
+main.preflight #hub .profile{padding:24px}
+main.preflight #hub .intro{padding:25px}
+main.expanded #hub .intro{grid-column:1/-1}
+main.expanded #hub .intro p,main.expanded #hub .intro h2{display:none}
+main.expanded #hub .intro{padding:12px 20px;flex-direction:row;justify-content:space-between;align-items:center;flex-wrap:wrap}
+#hub #activityNote{color:var(--light);font-size:13px;margin:6px 0}
+body{background-color:var(--ink);background-image:radial-gradient(ellipse at 12% 0%,color-mix(in srgb,var(--light) 12%,transparent),transparent 55%),repeating-linear-gradient(124deg,transparent 0 23px,#afefff06 23px 24px),radial-gradient(#bfeaff12 .8px,transparent 1px);background-size:auto,auto,5px 5px;background-attachment:fixed}
+main section{box-shadow:0 12px 30px #0002,inset 0 1px #ffffff0a}
+dialog{background:var(--ink);color:inherit;border:1px solid var(--light);border-radius:16px;max-width:92vw;max-height:88vh}
+dialog::backdrop{background:#010810cf}
+#trend>div{display:grid;grid-template-columns:154px 1fr 90px;align-items:center;padding:5px 0;font-size:13px}
+#trend i{border-radius:4px;height:12px;background:linear-gradient(90deg,#4885b6,var(--light))}
+#compareBody tr:last-child{color:var(--light);font-weight:bold;background:#ffffff09}
+#thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+#thumbs img{width:100%;display:block;border-radius:6px;margin-bottom:8px}
+#large{max-width:85vw;max-height:70vh;display:block;margin:10px auto}
+#hold:not(:disabled){color:var(--light);border-color:var(--light)}
+#hub #logCheck{font-size:12px;color:var(--light)}
+#hub #basicChoice{margin-top:12px;cursor:pointer}
+#hub #basicChoice[hidden]{display:none}
+#hub #costPreview{font-size:13px;line-height:1.45;color:#c3d5e5;margin:10px 0}
+#hub #start:disabled{opacity:.55}
+#hub #logrow input{min-width:0}
+#hub #pausedCard .row{flex-wrap:wrap}
+main.preflight #cyclePanel .trackrow,main.preflight #cyclePanel .track{display:none}
+main.preflight #cyclePanel:after{content:"Optional. Leave blank or enter 0 for no limit.";font-size:13px;color:#c3d5e5}
+</style>
+<dialog id="betaNotes"><form method="dialog"><small>ATLAS TRACKER　/　BETA</small><h2>Share feedback</h2><p>Describe the issue, then copy your report to share with the beta organizer. No automatic uploads. Leave out chat, file paths and account details.</p><label>What were you doing?<textarea id="betaAction" rows="2" maxlength="700"></textarea></label><label>What happened? Include expected and actual PED if relevant.<textarea id="betaResult" rows="4" maxlength="1400"></textarea></label><div class="row"><button id="copyBeta" type="button">Copy report</button><button>Close</button><span id="betaStatus" role="status"></span></div></form></dialog>
+<nav id="pages" aria-label="Tracker views"><button data-page="hunt" aria-current="true">Live hunt</button><button data-page="build">Loadouts</button><button data-page="drops">Loot &amp; skills</button><button data-page="goals">Skill goals</button><button data-page="history">History</button><button data-page="gallery">Gallery</button><button data-page="settings">Settings</button></nav>
+<section id="flight">
+ <div class="scopeHead"><strong>Encounter history</strong><span id="scopeCount"></span><select id="scopeLimit" aria-label="Recent encounters"><option value="12">Last 12</option><option value="24" selected>Last 24</option><option value="36">Last 36</option></select><button id="budgetBtn" aria-controls="cyclePanel" aria-expanded="false">Budget ▾</button><button id="layoutBtn" aria-expanded="false">Edit widgets</button></div>
+ <div id="layoutPick" hidden></div>
+ <div class="scopeBody">
+  <div class="readout"><small id="scopeTitle">Loot per encounter</small><output id="scopeValue">—</output><span id="scopeMeta"></span></div>
+  <div class="plot"><svg id="plot" viewBox="0 0 640 100" preserveAspectRatio="none" aria-label="Recent encounter loot in PED"></svg><div id="axis"></div></div>
+ </div>
+</section>
+<div id="hub">
+<section class="intro beforeHunt">
+<div id="steps" role="group" aria-label="Hunt setup"><button data-step="path">1 · Chat log</button><button data-step="profile">2 · Loadout</button><button data-step="start">3 · Start</button></div><small>HUNT SETUP</small><h2 id="setupTitle">Set up your hunt</h2>
+<p id="setupSummary">Choose a chat log and a weapon to track costs and returns.</p>
+<div class="row"><button id="quickGear">Add weapon</button><button id="moreSetup" aria-expanded="false">Pets, buffs &amp; more ▾</button></div>
+</section>
+<section class="profile">
+<div id="pausedCard" class="beforeHunt" hidden><small>PAUSED HUNT</small><p id="pausedTitle"></p><div class="row"><button id="continueHunt">Resume hunt</button><button id="finishPaused">Finish &amp; review</button><button id="discardPaused">Discard paused hunt</button></div><p>Finish to review costs and save. Discard removes this hunt without saving.</p><hr></div>
+<div id="logSetup"><small>CHAT LOG</small> <span id="logCheck" role="status"></span>
+<div class="row" id="logrow"><input id="path" aria-label="Entropia chat.log" placeholder="Choose chat.log"><button id="browse">Browse…</button></div>
+<details id="whereLog" class="beforeHunt"><summary>Where do I find chat.log?</summary><p>Enable chat logging, timestamps, System and loot messages in Entropia Universe. Look for chat.log in Documents → Entropia Universe or the folder you use for the game log. Atlas reads new English messages from the file you choose.</p></details></div>
+<small>WEAPON LOADOUT</small>
+<div class="row"><select id="profile" aria-label="Saved loadouts"><option value="">New loadout</option></select><button id="saveProfile">Save changes</button></div>
+<div class="row"><input id="profileName" type="hidden"><span id="kitInfo">No loadouts</span></div>
+
+<label class="beforeHunt" id="basicChoice"><input type="checkbox" id="basicHunt"> Track without a weapon · loot, combat and skills only</label>
+<p id="costPreview" class="beforeHunt"></p>
+<div class="row"><button disabled id="start">▶ &nbsp; Start tracking</button><button id="quickHud">Compact HUD</button></div>
+<button id="relayOptions" type="button">Atlas Relay · Connect</button>
+
+<p class="profileNote" id="profileNote" role="status"></p><div id="activityNote" aria-live="polite"></div>
+</section>
+<section id="cyclePanel"><div class="cycleHead"><h2>Cycle budget</h2><label class="cycleAmount" aria-label="Cycle budget in PED">· PED<input type="number" min="0" step="any" id="budget" aria-label="Cycle budget in PED" placeholder="No budget"></label></div>
+<div class="trackrow"><span>TT return · break-even</span><strong id="returnText">Awaiting spend</strong></div><div class="track"><i id="returnTrack"></i></div>
+<div class="trackrow"><span>Cycled</span><strong id="spentText">No limit set</strong></div><div class="track"><i id="spentTrack"></i></div><div class="row"><label><input id="budgetSound" type="checkbox" checked> Chime at 90% and 100%</label><button id="clearBudget" hidden>Clear budget</button></div><p class="budgetHelp">Based on tracked spend. Alerts never stop your hunt.</p>
+</section>
+<section id="targets"><div class="cycleHead"><h2>Pet &amp; passive</h2><button id="petState" title="Toggle pet · Alt+P while Atlas is focused" aria-pressed="false">Pet off</button></div><div class="row"><label><select aria-label="Pet" id="pet"><option value="">No pet</option></select></label></div>
+<div class="row"><select id="passive" aria-label="Active pet passive"><option value="">Select passive</option></select></div><p id="petEffect"></p><div><span id="petHelp" style="font-size:12px;color:#aec4d6">Select the passive, then switch the pet on when you summon your pet.</span></div></section>
+</div>
+<details id="sharingOptions" class="studio"><summary>Public broadcasts · Built-in Atlas Relay</summary>
+<button id="linkAtlas" type="button">Connect Atlas account</button>
+<p id="linkStatus" role="status">Approve in your browser. No separate Relay download required.</p>
+<label><input id="share" type="checkbox"> Share while Tracker is open, including between hunts · Globals, HoFs, ATHs, rare finds, discoveries, PvP kills and public trade posts with seller names</label>
+<button id="coverageOnly" hidden>Start sharing without a hunt</button><p id="networkLabel"></p><p>Sharing starts only when you choose it. Minimize to keep sharing. Exit to stop. Tracker does not start with Windows.</p><p>When connected, Atlas receives public avatar and team names, event times, targets, amounts and connection check-ins. Private chat, log paths and hunt results stay on this PC.</p></details>
+
+<style>
+#goalForm,.goalMetrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));align-items:end;gap:12px}
+#goalForm input,#goalForm select{display:block;width:100%;box-sizing:border-box}
+.goalMetrics>div{border-left:2px solid var(--light);padding:4px 12px;color:var(--light);font-size:21px;font-weight:bold}
+.goalMetrics small{display:block;color:inherit;font-size:11px;letter-spacing:1px}
+#goalCards article{margin-top:24px;padding:20px;border:1px solid #ffffff24;background:#0002;border-radius:12px}
+#goalCards svg{width:100%;height:100px;color:var(--light);background:repeating-linear-gradient(#ffffff12 0 1px,transparent 1px 25px)}
+#goalCards progress{width:100%;accent-color:var(--light);height:12px;margin:14px 0}
+#goalCards h2{overflow-wrap:anywhere}
+</style>
+<section id="goalPanel"><small>TRAINING</small><h2>Skill goals</h2>
+<form id="goalForm">
+<label>Track<select id="goalKind"><option value="skill">Skill points</option><option value="hit">Weapon / Hit</option><option value="dmg">Weapon / Damage</option><option value="profession">Other profession</option></select></label>
+<label><span id="goalLabel">Skill</span><input id="goalName" list="goalChoices" maxlength="130" required placeholder="Search or type a skill"><datalist id="goalChoices"></datalist></label>
+<label>Current<input id="goalBase" required type="number" step="any" min="0"></label>
+<label>Target<input id="goalTarget" required type="number" step="any" min="0"></label>
+<button>Add goal</button></form>
+<p id="goalHint"></p><p id="goalNotice" role="status"></p><div id="goalCards"></div></section>
+
+<style>
+body{--surface:color-mix(in srgb,var(--ink) 45%,#202231);--rim:#d8eaff1c;background:radial-gradient(ellipse at 86% 0,color-mix(in srgb,var(--tone) 8%,transparent),transparent 50%),linear-gradient(130deg,color-mix(in srgb,var(--ink) 60%,#0a0c12),#0b0e16) fixed;font:14px/1.48 'Segoe UI Variable Text','Segoe UI',sans-serif;font-variant-numeric:tabular-nums;color:#f0f5ff}
+main{padding:18px clamp(14px,2.7vw,34px) 42px;max-width:1320px}
+main header{padding:0;margin:0 0 15px;gap:16px;border:0;background:none}
+main header img{width:142px;height:48px}
+header small{display:none}header h1{font-size:20px;letter-spacing:-.6px;padding-left:17px;border-left:1px solid #ffffff30}
+main #status{font-size:12px;background:#ffffff06;border:1px solid var(--rim);border-radius:24px;padding:7px 14px}
+#status:before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin:0 8px 2px 0}
+#pages{padding:5px;border:1px solid var(--rim);border-radius:16px;gap:4px;background:#06091366}
+#pages button{flex:1;padding:9px 10px;font:600 13px 'Segoe UI';border:none;border-radius:11px;display:flex;align-items:center;justify-content:center;gap:8px}
+#pages svg{width:17px;height:17px}
+#pages button[aria-current=true]{background:color-mix(in srgb,var(--light) 14%,transparent);color:var(--light)}
+main section,main article,main details.studio,#hub .profile,#goalCards article{background:linear-gradient(130deg,#ffffff04,transparent),var(--surface);border:1px solid var(--rim);border-radius:20px;box-shadow:0 8px 22px #0001}
+main section,main details.studio{margin:0 0 16px;padding:22px}
+main h2{font-size:20px;letter-spacing:-.55px;font-weight:650}main h3{margin:20px 0 10px;font-size:15px;font-weight:600;border-top:1px solid var(--rim);padding-top:16px}
+main small,#hub small{font-size:11px;letter-spacing:1.55px;font-weight:600;color:var(--tone)}
+main p,main label{color:#b7c5d6}main label{font-size:13px;font-weight:500}
+main :is(button,input,select),#hub :is(button,input,select){border-radius:10px;border:1px solid #c1e0ff24;font:inherit;font-size:13px;min-height:37px;padding:8px 11px;background:#070a1366;color:#edf6ff}
+main option{background:#15202e}
+main button,main button:first-child,#hub button{font-weight:600;background:#ffffff0b;color:#e4ecfc;transition:background .15s,border-color .15s}
+main button:hover:enabled,#hub button:hover:enabled,#pages button:hover{background:#ffffff16;border-color:var(--tone)}
+main :focus-visible{outline:2px solid var(--tone);outline-offset:2px}
+main input[type=checkbox]{min-height:0;vertical-align:middle}
+#hub #start,#addKit,#streamBanner,#goalForm button,#finish,#price{background:var(--light);color:#091d24;border:none;font-weight:700}
+main button:disabled{opacity:.52;cursor:default}
+#hub{gap:14px;grid-template-columns:1.15fr 1fr}
+#hub>section,main.preflight #hub .profile{padding:20px;min-width:0;margin:0}
+main.preflight:not(.expanded) #hub .intro{background:linear-gradient(90deg,#06121af2,#051621b8 46%,#0813201a),url(frontier) center/cover;gap:14px;min-height:325px}
+#hub .intro p{max-width:67%;color:#e4edfa}
+#hub .intro h2{font-size:34px;letter-spacing:-1.3px}
+#hub .intro button{background:#091623ab}
+#hub .intro #quickGear{color:var(--light)}
+#hub .profile{display:flex;flex-direction:column;justify-content:center}
+#hub .profile .row{margin-top:7px}
+#hub #activityNote{color:#aabed2;font-size:12px;margin-top:8px}
+#hub #kitInfo{font-size:12px}
+#hub .cycleHead,#hub .cycleAmount{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#hub h2{margin:0;font-size:17px}#hub .cycleAmount{font-size:0}
+#hub .cycleAmount:before{content:'PED';font-size:12px}
+#hub #budget{width:96px}#hub .track{height:6px;margin:6px 0}
+#hub #passive{min-width:0;flex:1}
+main.preflight:not(.expanded) #cyclePanel{display:none}
+main:not(.preflight) #hub,main.expanded #hub{grid-template-columns:1.1fr .95fr 1fr;align-items:stretch}
+main:not(.preflight) #logSetup,main:not(.preflight) #hub #start{display:none}
+main:not(.preflight) #hub #profile{width:100%;flex:auto}
+main:not(.preflight) #hub .row:has(#profile){flex-wrap:wrap}
+main:not(.preflight) #hub #saveProfile{order:2}
+main:not(.preflight) #hub .profile{display:block}
+main:not(.preflight) #hub>section,main.expanded #hub>section{padding:16px}
+main>.grid{gap:0;grid-template-columns:repeat(4,1fr);margin:14px 0;border-radius:20px;overflow:hidden;background:linear-gradient(90deg,#06131cf7,#051421ca 55%,#050d1970),url(frontier) center 48%/cover}
+main>.grid article{border:0;border-radius:0;background:none;box-shadow:none;padding:26px 20px;font-size:13px;color:#d0ddee;overflow-wrap:anywhere}
+main>.grid article b{font:650 clamp(21px,2.6vw,34px)/1.4 'Segoe UI';letter-spacing:-1px;color:white}
+main>.grid #ret{color:var(--light)}
+main>.grid article+article{background:linear-gradient(#ffffff24,#ffffff24) left center/1px 48% no-repeat}
+.toolbar{gap:7px;margin:14px 0 18px}.toolbar #label{flex:1;min-width:140px}.toolbar #cost{width:98px}
+main .gear{gap:14px;grid-template-columns:repeat(auto-fit,minmax(205px,1fr))}
+main .gear :is(select,input){margin-top:5px}
+main .gear:has(#weapon){grid-template-columns:repeat(3,minmax(0,1fr))}
+main .gear label:has(#weapon){grid-column:span 2}
+main th{color:#9db2c9;font-weight:550;font-size:12px}main td,main th{border-color:var(--rim);padding:11px 6px}
+main tbody tr:hover{background:#ffffff05}main hr{border:0;border-top:1px solid var(--rim);margin:20px 0}
+main summary{cursor:pointer;color:var(--tone);padding:5px 0}
+main .studio summary{font-size:16px;font-weight:600}
+#hub #petHelp{line-height:1.4}
+@media(max-width:795px){main:not(.preflight) #hub,main.expanded #hub{grid-template-columns:1fr 1fr}#hub .profile{grid-column:1/-1}main.preflight:not(.expanded) #hub{grid-template-columns:1fr}main.preflight:not(.expanded) #hub .intro{min-height:230px}#pages button{padding:8px}#pages svg{display:none}}
+@media(max-width:720px){main:not(.preflight) #hub,main.expanded #hub,main .gear:has(#weapon){grid-template-columns:1fr}main .gear label:has(#weapon){grid-column:auto}main>.grid{grid-template-columns:1fr 1fr}main>.grid article{padding:12px}#hub .intro p{max-width:95%}#pages{flex-wrap:wrap}header h1{display:none}}
+</style>
+
+<style>
+@media(min-width:796px) and (max-width:1030px){
+ #pages button{font-size:12px;gap:5px;padding:8px 4px}
+ #hub .intro p{max-width:78%}
+ main.preflight:not(.expanded) #hub{grid-template-columns:1fr 1.08fr}
+ main.preflight:not(.expanded) #hub .intro{background-position:91% center}
+ main:not(.preflight) #hub>section{padding:14px}
+ main:not(.preflight) #hub{gap:10px;grid-template-columns:1.13fr .95fr 1.08fr}
+ #hub .trackrow{font-size:12px;gap:6px;flex-wrap:wrap}
+ #hub #budget{width:80px}
+ #hub #passive{font-size:12px}
+ #hub #petState{min-width:56px;padding:6px}
+ .toolbar{gap:5px}.toolbar button{font-size:12px;padding:7px}
+}
+@media(max-width:795px){main.preflight:not(.expanded) #hub .intro{min-height:180px;padding:16px;gap:8px}main.preflight #hub .profile{padding:16px}}
+main:not(.preflight) #hub .profile .row:has(#profile){margin:0}
+main:not(.preflight) #hub #profile{display:none}
+main:not(.preflight) #hub #kitInfo{font-size:15px;color:white;font-weight:600;line-height:1.3}
+#hub #activityNote:empty,#hub .row:has(#kitInfo[hidden]){display:none}
+main:not(.preflight) #hub .profile>small{color:var(--tone)}
+#hub .cycleAmount{font-size:0}
+#hub #budget::placeholder{font-size:11px}
+</style>
+<style>
+#hub #petState{min-height:28px;padding:4px 10px;border-radius:20px;font-size:12px}
+#hub #targets #passive{width:100%;font-size:12px}
+#hub #petHelp{display:block;font-size:11px!important}
+#hub .cycleHead{flex-wrap:wrap}
+#hub .profile>.row:has(#profile:disabled){display:none}
+main:not(.preflight) #hub .profile #kitInfo{margin:8px 0}
+#hub #petEffect{margin-bottom:2px}
+#hub .cycleHead h2{white-space:nowrap}
+main .deck .row>small{text-transform:uppercase}
+</style>
+<style>
+#hub #continueHunt{background:var(--light);color:#071222;border:0;width:100%;font-weight:650}
+main .deck, main #hold:not(:disabled){border-color:var(--light)}
+main #cycle,main #remaining,main b:not(.grid b){color:var(--light)}
+main input[type=checkbox],main meter{accent-color:var(--light)}
+#pages button[aria-current=true]{color:var(--light)}
+main #pausedTitle{margin:6px 0 10px}
+main>.grid{background-position:center,center 43%}
+</style>
+<style>
+#opticsRow[hidden],#matrixRow[hidden],#extras[hidden]{display:none!important}
+#mix summary,#extras summary{padding:10px 0;color:var(--tone)}
+#setCount{font-size:12px;padding-left:8px}#discardPaused{color:#ffb5a7}
+#review{width:min(900px,95vw);padding:24px}#reviewTotal{margin-top:20px}#reviewNote,#discard,#dropReview{color:#ffb5a7}
+#encounters{padding:14px 18px}#encounters h2{margin:0;font-size:16px}#lastSummary{color:var(--light)}
+#killRows td{white-space:nowrap}#killRows td:last-child{white-space:normal;min-width:120px}
+#favorites button{border-color:var(--light)}#spark[hidden]{display:none}
+</style>
+<style>
+main>.grid{grid-template-columns:repeat(auto-fit,minmax(min(158px,100%),1fr))}
+main>.grid article[hidden]{display:none}
+main>.grid article{padding:18px 14px}
+main>.grid article b{font-size:clamp(20px,2.4vw,30px)}
+#topChoices label{cursor:pointer;padding:6px;background:#ffffff06;border-radius:8px}
+#topChoices{margin-bottom:20px}
+</style>
+<style>
+/* Desktop tracker */
+body{background:linear-gradient(145deg,color-mix(in srgb,var(--ink) 91%,var(--light)),var(--ink) 35%) fixed;color:#edf4fc;font:14px/1.45 'Segoe UI Variable','Segoe UI',sans-serif;font-variant-numeric:tabular-nums;scrollbar-color:#42526b transparent}
+main{--rim:#c3d7ff21;--surface:color-mix(in srgb,var(--ink) 94%,white);max-width:1450px;padding:12px clamp(14px,2.4vw,36px) 36px}
+main header{padding:0;margin:0 0 6px;min-height:44px}
+main header img{width:128px;height:42px}
+main header #status,main header #streamBanner{background:none;color:#b8c6da;font:600 12px 'Segoe UI';border:1px solid var(--rim);border-radius:6px;padding:8px 12px}
+main #status[data-mode=live]{color:#71e7c2;border-color:#71e7c242}
+main #status:is([data-mode=pause],[data-mode=error]){color:#ffb882}
+main #pages{background:none;border:none;border-bottom:1px solid var(--rim);border-radius:0;padding:0;gap:4px;margin:0 0 14px}
+main #pages button{border-radius:0;font-size:13px;border-bottom:2px solid transparent;padding:10px 5px}
+main #pages button[aria-current=true]{border-bottom-color:var(--light);background:linear-gradient(transparent,color-mix(in srgb,var(--light) 10%,transparent))}
+main section,main>details,main #hub>section:not(.intro){background:var(--surface);border:1px solid var(--rim);box-shadow:none;border-radius:10px}
+main :is(button,input,select),main #hub :is(button,input,select){border-radius:6px;font-size:13px;min-height:32px;padding:7px 10px}
+main :is(button,select,summary){cursor:pointer}
+main :focus-visible{outline:2px solid var(--light);outline-offset:3px}
+main h2,main #hub h2{font-size:17px;font-weight:600;letter-spacing:-.3px}
+main #hub .intro{border-radius:12px;border:1px solid var(--rim)}
+main #hub #setupTitle{font-size:clamp(24px,3vw,40px);font-weight:550;letter-spacing:-1px}
+#steps{display:flex;gap:12px;margin-bottom:24px;flex-wrap:wrap}
+#steps span{font:600 12px 'Segoe UI';color:#b0bed0;border-top:2px solid #ffffff3d;padding-top:8px}
+#steps[data-stage="1"] span:first-child,#steps[data-stage="2"] span:nth-child(2),#steps[data-stage="3"] span:last-child{border-color:var(--light);color:white}
+main:not(.preflight)>.grid{margin:0;background:linear-gradient(90deg,#050c18f5,#06102291 65%,#05102052),url(frontier) center 44%/cover;border-radius:10px 10px 0 0;border:1px solid var(--rim);border-bottom:none}
+main>.grid article{font:600 11px/1.4 'Segoe UI';letter-spacing:1.55px;text-transform:uppercase;padding:14px 20px;color:#c1d3e7}
+main>.grid article b{font:550 clamp(22px,2.75vw,39px)/1.2 'Segoe UI Variable','Segoe UI';font-variant-numeric:tabular-nums;margin:4px 0 0}
+#net[data-sign=up]{color:#71e7c2}#net[data-sign=down]{color:#ffb882}
+main #flight{margin:0;padding:11px 20px 14px;background:linear-gradient(110deg,#ffffff06,transparent),var(--ink);border-radius:0 0 10px 10px}
+.scopeHead,.scopeBody,#axis{display:flex;align-items:center;gap:12px}
+.scopeHead strong{font-weight:600;font-size:14px}
+#scopeCount,#axis,#scopeMeta{font-size:12px;color:#acbdd2}
+#layoutBtn{margin-left:auto;background:none;color:var(--light);border:0;padding:4px;min-height:26px}
+.scopeBody{gap:26px;margin-top:8px}
+.readout{width:220px;flex:none}
+.readout output{display:block;font-size:24px;letter-spacing:-.5px;font-weight:550}
+#scopeMeta{display:block;margin-top:3px}
+.plot{flex:1;min-width:0;overflow-x:auto;scrollbar-width:thin}
+#plot{width:100%;height:78px;display:block}
+#plot rect:is(:hover,:focus){fill:#ffffff29;outline:none}
+#axis{display:grid;gap:0;text-align:center;font:12px Consolas}
+#layoutPick:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;padding:10px 0}
+#layoutPick [aria-pressed=true]{color:var(--light);border-color:currentColor}
+main:not(.preflight) .toolbar{margin:10px 0 14px;padding:0;gap:7px;align-items:center}
+main .toolbar :is(button,input){padding:7px 10px;font-size:12px;height:36px}
+main .toolbar #label{min-width:100px;width:125px}
+main .toolbar label{font-size:12px}
+main .toolbar #discard{order:6;background:none;border-color:transparent}
+main .toolbar #finish{order:2}
+main .toolbar :is(#save,#compact){order:4}
+main .toolbar #hold{order:1}
+main:not(.preflight) #hub{gap:12px}
+main:not(.preflight) #hub>section{padding:14px 16px}
+main #hub .track{height:5px}
+main #hub #spentTrack{background:linear-gradient(90deg,#597bea,var(--light))}
+main #hub #returnTrack{background:#71e7c2}
+main #hub #clearBudget{padding:3px 8px;min-height:24px;font-size:11px}
+main #hub #kitInfo{overflow-wrap:anywhere}
+main #encounters{margin-top:12px}
+@media(max-width:720px){.scopeBody{display:block}.readout{width:auto}.plot{margin-top:8px}main #pages button{font-size:12px}main>.grid article{padding:10px}.scopeHead{flex-wrap:wrap}}
+</style>
+
+<style>
+main .scopeHead #scopeLimit{width:auto;margin-left:auto;padding:3px 8px;min-height:26px;font-size:12px}
+main #layoutBtn{margin:0}
+main #giveBeta{background:none;color:var(--tone);font-weight:550;border:none;padding:6px}
+main #betaNotes{max-width:min(500px,92vw)}
+#betaNotes textarea{width:100%;display:block;background:#0003;border:1px solid var(--rim);border-radius:6px;padding:10px;color:white;font:inherit;margin:5px 0 16px}
+main .toolbar #discard{font-size:12px;padding:6px 3px}
+main .toolbar #label{flex:1 1 124px}
+main .toolbar label{margin-left:0}
+#hub #cyclePanel .cycleHead{flex-wrap:nowrap}
+#hub #cyclePanel #budget{width:76px}
+#hub #cyclePanel h2{white-space:nowrap;font-size:16px}
+main #plot rect:focus{fill:white}
+@media(max-width:600px){main header{flex-wrap:wrap}main #scopeLimit{margin:0}main #hub #cyclePanel .cycleHead{flex-wrap:wrap}}
+</style>
+
+<style>
+main:not(.preflight) #hub{grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr))}
+main:not(.preflight) .hiddenHuntBlock,main.preflight #budgetBtn,main:not(.preflight) #cyclePanel[hidden],main #budgetNotice[hidden]{display:none!important}
+main .scopeHead{flex-wrap:wrap}
+main #budgetBtn{font-size:12px;padding:4px 9px;min-height:26px;background:#ffffff09;color:var(--light)}
+main #budgetBtn[aria-expanded=true]{border-color:var(--light)}
+#flight #cyclePanel{padding:12px 16px;margin:10px 0;background:#06142280}
+#flight #cyclePanel .cycleHead,#flight #cyclePanel .cycleAmount,#cyclePanel .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between}
+#flight #cyclePanel h2{margin:0;font-size:15px}
+#flight #budget{width:128px}
+#flight #cyclePanel .track{height:5px;margin:6px 0;background:#ffffff18;border-radius:4px;overflow:hidden}
+#cyclePanel .budgetHelp,#cyclePanel label{font-size:12px;margin:4px 0}
+#cyclePanel #clearBudget{font-size:12px;padding:4px 8px;min-height:26px}
+#budgetNotice{border:1px solid currentColor;color:#ffd47a;background:#342711;border-radius:7px;padding:6px 10px;font-size:13px;font-weight:600}
+#budgetNotice[data-level="2"]{color:#ffb5a1;background:#401e1c}
+@media(prefers-reduced-motion:no-preference){#budgetNotice.pulse{animation:budgetPulse .85s ease-in-out 3 alternate}}
+@keyframes budgetPulse{to{box-shadow:0 0 12px #ffbc4c88;filter:brightness(1.35)}}
+#layoutPick .pick{display:inline-flex;align-items:center;border:1px solid var(--rim);border-radius:7px;overflow:hidden}
+#layoutPick .pick button{margin:0;border:0;border-radius:0;background:#ffffff06;padding:5px 8px;min-height:30px;font-size:12px}
+#layoutPick .pick [aria-pressed=true]{background:color-mix(in srgb,var(--light) 15%,transparent);color:var(--light)}
+#layoutPick .pick button:first-child{cursor:grab}
+#layoutPick .pick.dragOver{outline:2px solid var(--light)}
+#layoutPick small{width:100%;margin:6px 0}
+</style>
+
+<style>
+/* Tracker workspace. Keep compact HUD and overlay windows independent. */
+body:has(#hub){background:radial-gradient(ellipse at 70% 0%,color-mix(in srgb,var(--light) 8%,transparent),transparent 55%),var(--ink);font-family:'Segoe UI Variable',system-ui,sans-serif}
+main #pages button{font-weight:550;min-height:44px}
+main #pages button:hover,main #hub button:not(:disabled):hover{border-color:var(--light);color:var(--light)}
+main :focus-visible{outline:2px solid var(--light);outline-offset:3px}
+main header{padding-bottom:10px;border-bottom:1px solid var(--rim);margin-bottom:18px;flex-wrap:wrap}
+main header img{width:148px;height:50px}
+main header #status{border-radius:24px;padding:7px 12px}
+main #pages button[aria-current=true]{background:color-mix(in srgb,var(--light) 14%,transparent);color:var(--light)}
+@media(min-width:1520px) and (min-height:820px){
+ body:has(#hub):not(.mini) main{max-width:1600px;padding-left:225px;padding-right:24px}
+ main #pages{position:fixed;left:0;top:0;bottom:0;flex-direction:column;align-items:stretch;width:201px;padding:24px 14px;gap:6px;border:0;border-right:1px solid var(--rim);margin:0;background:color-mix(in srgb,var(--ink) 96%,white)}
+ main #pages:before{content:"";height:65px;flex:none;margin-bottom:16px;background:url(logo) center/contain no-repeat}
+ main header img{display:none}
+ main header small{display:block;color:var(--light);letter-spacing:2px}
+ main #pages button{flex:none;justify-content:flex-start;gap:13px;border:0;border-radius:9px;padding:13px 15px;font-size:15px}
+ main #pages button[aria-current=true]{box-shadow:inset 3px 0 var(--light)}
+ main #pages button:last-child{margin-top:auto}
+}
+main.preflight:not(.expanded) #hub{grid-template-columns:1fr 1.05fr;gap:18px}
+main.preflight:not(.expanded) #hub .intro{padding:clamp(22px,3vw,48px);background:linear-gradient(0deg,#061222 0%,#061222ec 30%,#06122233 96%),url(frontier) center/cover;justify-content:flex-end;min-height:470px}
+main #hub .intro p{max-width:420px;line-height:1.55}
+main #hub .intro small{color:#ffcb78}
+#hub #steps{margin:0 0 auto;gap:6px}
+#hub #steps button{background:#081629de;border-radius:7px;padding:7px 10px;min-height:34px;color:#c7daed;font-size:13px}
+#hub #steps button[aria-current=step]{background:var(--light);color:#071525;border-color:transparent;font-weight:650}
+main.expanded #steps{display:none}
+main.preflight #hub .profile{padding:clamp(16px,2.1vw,32px)}
+main.preflight #hub #logSetup{padding-bottom:16px;border-bottom:1px solid var(--rim);margin-bottom:16px}
+main.preflight #hub #whereLog{margin:9px 0 0}
+#hub #logCheck{float:right}
+main #hub #basicChoice:not([hidden]){display:flex;align-items:center;gap:8px;background:#ffffff06;padding:10px;border:1px solid var(--rim);border-radius:8px}
+main #hub #basicChoice:has(:checked){border-color:var(--light)}
+main #hub #start,main #hub #start:not(:disabled):hover{background:linear-gradient(115deg,#ffdc90,#ffb85b);color:#172130;min-height:44px;font-size:16px;font-weight:700}
+main #hub #start:disabled{opacity:.42}
+main #hub #start:not(:disabled):hover{filter:brightness(1.09)}
+main #hub :is(input,select):not([type=checkbox]){min-height:38px}
+main:not(.preflight) .toolbar{position:sticky;top:4px;z-index:4;padding:10px;background:var(--surface);border:1px solid var(--rim);border-radius:12px;box-shadow:0 8px 20px #0003;flex-wrap:wrap}
+main .toolbar #finish{background:#ffcb78;color:#112037;border:0;font-weight:700}
+main .toolbar #discard{margin-left:auto;color:#f6aba1}
+main #flight{padding:15px 20px}
+main>.grid article{border-radius:10px;background:#04102080;border:1px solid var(--rim);padding:16px}
+main #rangeBox{border:1px solid var(--rim);background:linear-gradient(120deg,#ffffff06,transparent);border-radius:12px;padding:18px}
+@media(max-width:850px){
+ main.preflight:not(.expanded) #hub{grid-template-columns:1fr}
+ main.preflight:not(.expanded) #hub .intro{min-height:220px;padding:18px}
+ main #hub #setupTitle{font-size:25px}
+ main:not(.preflight) .toolbar{position:static}
+ main #pages{flex-wrap:wrap}
+ main #pages button{min-height:34px;font-size:12px}
+}
+
+body:has(#hub) main{padding-block:8px}
+@media(max-width:1519px),(max-height:819px){body:has(#hub) main{padding-inline:12px;max-width:none}}
+main header{padding-bottom:5px;margin-bottom:5px;min-height:32px;gap:6px}
+main header img{width:106px;height:34px}
+main header button,main header #status,main header #streamBanner{padding:5px 9px;min-height:28px;font-size:12px}
+main #pages{margin-bottom:9px;gap:3px}
+main #pages button{min-height:32px;padding:6px 8px;font-size:13px}
+main.preflight:not(.expanded) #hub{gap:10px}
+main.preflight:not(.expanded) #hub .intro{padding:16px;min-height:195px;gap:8px;justify-content:center}
+main #hub #steps{margin:0 0 6px}
+main #hub #setupTitle{font-size:clamp(22px,2.4vw,32px);line-height:1.12;margin:0}
+main.preflight #hub .profile,main:not(.preflight) #hub>section,main section.studio{padding:12px}
+main.preflight #hub #logSetup{padding-bottom:8px;margin-bottom:8px}
+main #hub :is(p,.row){margin-block:5px;gap:6px}
+main #hub :is(button,input,select),main .toolbar button{min-height:32px;padding:6px 10px}
+main:not(.preflight) .toolbar{padding:6px;gap:5px;margin:6px 0}
+main #openPanel{background:#1256cc;color:white;border:1px solid #2274eb;font-weight:650}
+main.preflight #openPanel,main.preflight #panelHint{display:none}
+main #panelHint{font:12px 'Segoe UI';letter-spacing:0;text-transform:none;color:#b1c2db;display:block;margin:4px 0}
+main.preflight #panelHint{display:none}
+main:not(.preflight) #hub{grid-template-columns:repeat(auto-fit,minmax(min(295px,100%),1fr));gap:7px}
+body.mini main header,body.mini:has(#hub) main>.deck,main #miniPanel{display:none!important}
+body.mini:has(#hub) main .toolbar #miniPanel{display:inline-flex!important;background:#124fba;color:white;border:0;order:5}
+body.mini:has(#hub) main>.combat{padding:7px;margin:0}
+body.mini:has(#hub) main>.toolbar{justify-content:space-between}
+main:not(.preflight) #panelHint{font-size:12px;line-height:1.3}
+body.mini main .toolbar{margin:0 0 4px;position:static;padding:3px}
+body.mini main .toolbar #compact{display:inline-flex!important}
+body.mini main:not(.preflight)>.grid{padding:0;background:#081324;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr))}
+body.mini main>.grid article b{font-size:18px}
+body.mini main>.grid article small{font-size:11px}
+main section:has(#settingsUpdate){display:flex;justify-content:space-between;margin:6px 0}
+main section[hidden]:has(#settingsUpdate){display:none}
+body.mini:has(#hub) main{margin:0;padding:6px;width:100%;max-width:none}
+body.mini main #pages,body.mini main header img,body.mini main header small{display:none}
+body.mini main>.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:4px;padding:0}
+body.mini main>.grid article{padding:7px;min-height:0}
+body.mini main>.toolbar{position:static;display:flex;justify-content:flex-start}
+@media(max-width:795px){
+ main.preflight:not(.expanded) #hub .intro{min-height:0;padding:10px}
+ main.preflight:not(.expanded) #hub .intro p{display:none}
+ main #pages button{padding:5px;font-size:12px;gap:3px}
+ main #pages button svg{display:none}
+}
+</style>
