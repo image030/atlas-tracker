@@ -654,6 +654,7 @@ el('undoChip').onclick=()=>{
 };
 el('endChip').onclick=()=>{activateBuff(run,'chip',null,current());render()};
 function buffDisplay(t){
+ if(data?.end)t=Date.now();
  const labels=[];
  for(const slot of ['pill','food']){
   const item=selectedBuff(slot),p=run.pills.findLast(x=>x.slot===timerKey(slot,item));
@@ -1831,7 +1832,8 @@ async function exitHunt(){
   const result=await postLocal('discard',{});
   if(result.running)throw Error();
   el('review').close();tracking=false;coverageOnly=false;pausedInfo=null;data=result;resumeKit=null;
-  run=fresh();rates={};manual='';el('extra').value=0;
+  const now=Date.now(),carry=run.pills.filter(p=>p.slot!=='chip'&&!p.cancelled&&p.end>now).map(p=>({...p,start:now,carry:true,cost:0}));
+  run={...fresh(),pills:carry};rates={};manual='';el('extra').value=0;
   for(const id of ['cost','label','repair','weaponSpend'])el(id).value='';
   selectProfile();liveControls();updateNetwork();page('hunt');set('notice','');set('profileNote','Stopped. Ready for a new hunt.');
  }catch{set('notice','Unable to stop. Check the tracker connection.')}
@@ -1954,7 +1956,7 @@ appBridge?.addEventListener('message',e=>{
 });
 function countdown(p){
  if(!p||p.cancelled)return '';
- const remaining=Math.ceil((p.end-current())/1000);
+ const remaining=Math.ceil((p.end-Date.now())/1000);
  return remaining<=0?'Renew':Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0')
 }
 // Append-only native presentation packet. Keep receipts separate from estimated encounters.
@@ -1967,17 +1969,18 @@ function midnightPacket(p,fields){
   const r=items.get(x.name)||{qty:0,value:0};
   r.qty+=x.qty;r.value+=x.value;items.set(x.name,r)
  }
+ const wall=Date.now();
  const timers=[...new Map(run.pills.map((x,i)=>[x.slot,{x,i}])).values()]
-  .filter(({x})=>!x.cancelled&&x.start<=t&&(x.end>t||!data?.end))
+  .filter(({x})=>!x.cancelled&&x.start<=wall&&(x.end>wall||!data?.end))
   .map(({x,i})=>{
     const effects=[['reload','% reload'],['critChance',' pp crit'],['critBonus','% crit damage'],['bonus','% damage'],['steal','% lifesteal']]
       .filter(([key])=>x[key]).map(([key,label])=>(x[key]>0?'+':'')+x[key]+label).join(' · ');
-    return [x.name,countdown(x),x.slot==='chip'?el('chipClock').textContent:effects||effectLabel(gear?.[x.slot==='food'?'foods':'pills']?.find(item=>item.name===x.name)??{effects:[]}),i,x.start,x.end>t?1:0]
+    return [x.name,countdown(x),x.slot==='chip'?el('chipClock').textContent:effects||effectLabel(gear?.[x.slot==='food'?'foods':'pills']?.find(item=>item.name===x.name)??{effects:[]}),i,x.start,x.end>wall?1:0]
   });
  const rows=a=>a.map(row=>row.map(v=>String(v).replace(/[\t\r\n|]/g,' ')).join('\t')).join('\n');
  return ['midnight',number(rated?.dps),number(rated?.rate),number(rated?.critChance,'%'),number(rated?.critBonus,'%'),
     items.size?money(event.loot):'—',rows([...items].map(([name,r])=>[name,r.qty.toLocaleString('en-US'),money(r.value)])),rows(timers),
-    el('limitNote').textContent.replaceAll('|',' '),tracking&&!data?.end?(data?.pausedAt?'paused':'live'):'closed',
+    data?.end?'Finished · Start a new hunt to edit':data?.pausedAt?'Paused · Resume to add or renew':el('limitNote').textContent.replaceAll('|',' '),tracking&&!data?.end?(data?.pausedAt?'paused':'live'):'closed',
     el('time').textContent,el('huntRate').textContent,...fields.slice(11).map(x=>x.replaceAll('|',' ')),p.hidden.filter(x=>x.startsWith('Banner:')).join(','),number(rated?.reload,'%')].join('|')
 }
 function panelTimer(message){
@@ -2326,6 +2329,19 @@ if(lobby){
  const transportBar=document.createElement('div');transportBar.id='transport';
  transportBar.innerHTML='<strong id="trackName"></strong><button id="trackToggle">Start tracking</button><button id="trackStop" hidden>Stop</button>';
  document.body.prepend(transportBar);
+ // Keep measured heights in step with text scaling, wrapping, and live receipts.
+ const pages=el('pages'),scroller=el('lootScroll');
+ document.querySelector('main').prepend(pages);
+ const heights=new Map([[transportBar,'--transport-h'],[pages,'--pages-h'],[scroller.querySelector('table'),'--loot-rows'],[scroller.querySelector('thead'),'--loot-head']]);
+ const sizeWatch=new ResizeObserver(entries=>{
+  for(const entry of entries){
+   const size=entry.borderBoxSize[0].blockSize;
+   const h=entry.target===transportBar?Math.floor(size):Math.ceil(size);
+   if(h)document.documentElement.style.setProperty(heights.get(entry.target),h+'px');
+  }
+ });
+ heights.forEach((v,node)=>sizeWatch.observe(node));
+
  el('trackToggle').onclick=()=>el(tracking?'hold':pausedInfo?'continueHunt':'start').click();
  el('trackStop').onclick=()=>el(tracking?'finish':'finishPaused').click();
  feedback.onclick=()=>{set('betaStatus','');el('betaNotes').showModal()};

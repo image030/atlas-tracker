@@ -938,7 +938,7 @@ protected override bool ProcessCmdKey(ref Message msg,Keys k){
         if(id==4&&L(w)>=276)head.Text+="     "+V(5)+" PED";
         if(id==10&&w>235)head.Text+="   ·   Projected";
         head.SetBounds(D(8),1,Math.Max(20,w-D(id==3?116:38)),D(24));
-        if(id==3){bool tiny=L(w)<245;addBuff.Text=tiny?"+ Buff":"+ Add buff";addBuff.SetBounds(w-D(tiny?89:110),1,D(tiny?60:81),D(24));if(tiny)head.Width=w-D(98);}
+        if(id==3){bool tiny=L(w)<245;addBuff.Visible=addBuff.Enabled;addBuff.Text=tiny?"+ Buff":"+ Add buff";addBuff.SetBounds(w-D(tiny?89:110),1,D(tiny?60:81),D(24));if(tiny)head.Width=w-D(98);}
         pop.SetBounds(w-D(27),1,D(24),D(24));
         int h=SizeCard(id,w,f);
         if(ink[id]==null){edges[id].SetBounds(6,h-8,w-12,7);bodies[id].SetBounds(2,bodies[id].Top,w-4,bodies[id].Height);}
@@ -963,6 +963,7 @@ protected override bool ProcessCmdKey(ref Message msg,Keys k){
  var clock=new ContextMenuStrip();
  clock.Opening+=(s,e)=>{
   while(clock.Items.Count>0)clock.Items[0].Dispose();
+  if(h.V(9)=="closed"){e.Cancel=true;return;}
   int hit=stride>0?host.L(PointToClient(Cursor.Position).Y)/stride:-1;
   bool pointer=ClientRectangle.Contains(PointToClient(Cursor.Position))&&hit>=0&&hit<rows.Length;
   for(int n=0;n<rows.Length;n++){
@@ -979,12 +980,12 @@ Cursor=Cursors.Hand;TabStop=true;KeyDown+=(s,e)=>{if(h.editing)h.OrderKey(i,e);e
                 if(h.editing||e.Button!=MouseButtons.Left)return;
                 if(h.Small(i)&&e.X>=Width-host.D(25)&&e.Y<host.D(25)){h.Detach(i);return;}
                 if(i>=50){h.send(i==50?"pet":"quick"+(i-51));return;}
-                if(i!=3||stride<1)return;
+                if(i!=3||stride<1||h.V(9)=="closed")return;
                 int j=host.L(e.Y)/stride;if(j>=rows.Length||rows[j].Length!=6)return;
                 var r=rows[j];int actionY=host.L(e.Y)%stride;
                 if(host.L(Width)<270&&actionY<22)return;
                 if(e.X>=Width-host.D(28)&&r[5]=="1")h.send("timer|end|"+r[3]+"|"+r[4]);
-                else if(e.X>=Width-host.D(81)&&e.X<Width-host.D(28))h.send("timer|renew|"+r[3]+"|"+r[4]);
+                else if(h.V(9)=="live"&&e.X>=Width-host.D(81)&&e.X<Width-host.D(28))h.send("timer|renew|"+r[3]+"|"+r[4]);
             };
             DoubleClick+=(s,e)=>{if(!h.editing&&id!=3&&id<50)h.Detach(id);};
         }

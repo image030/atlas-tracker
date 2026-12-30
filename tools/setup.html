@@ -347,16 +347,7 @@ main header{padding-bottom:10px;border-bottom:1px solid var(--rim);margin-bottom
 main header img{width:148px;height:50px}
 main header #status{border-radius:24px;padding:7px 12px}
 main #pages button[aria-current=true]{background:color-mix(in srgb,var(--light) 14%,transparent);color:var(--light)}
-@media(min-width:1520px) and (min-height:820px){
- body:has(#hub):not(.mini) main{max-width:1600px;padding-left:225px;padding-right:24px}
- main #pages{position:fixed;left:0;top:0;bottom:0;flex-direction:column;align-items:stretch;width:201px;padding:24px 14px;gap:6px;border:0;border-right:1px solid var(--rim);margin:0;background:color-mix(in srgb,var(--ink) 96%,white)}
- main #pages:before{content:"";height:65px;flex:none;margin-bottom:16px;background:url(logo) center/contain no-repeat}
- main header img{display:none}
- main header small{display:block;color:var(--light);letter-spacing:2px}
- main #pages button{flex:none;justify-content:flex-start;gap:13px;border:0;border-radius:9px;padding:13px 15px;font-size:15px}
- main #pages button[aria-current=true]{box-shadow:inset 3px 0 var(--light)}
- main #pages button:last-child{margin-top:auto}
-}
+
 main.preflight:not(.expanded) #hub{grid-template-columns:1fr 1.05fr;gap:18px}
 main.preflight:not(.expanded) #hub .intro{padding:clamp(22px,3vw,48px);background:linear-gradient(0deg,#061222 0%,#061222ec 30%,#06122233 96%),url(frontier) center/cover;justify-content:flex-end;min-height:470px}
 main #hub .intro p{max-width:420px;line-height:1.55}
@@ -434,4 +425,27 @@ body.mini main>.toolbar{position:static;display:flex;justify-content:flex-start}
  main #pages button{padding:5px;font-size:12px;gap:3px}
  main #pages button svg{display:none}
 }
+/* Workstation only. Keep the existing navigation buttons and transport controls. */
+body:not(.mini) main:has(>#pages){padding-top:0}
+body:not(.mini) main #pages{position:sticky;top:var(--transport-h,0px);z-index:110;flex-wrap:wrap;overflow:visible;background:var(--ink,#0d1521)}
+body:not(.mini) main #pages button{white-space:nowrap;min-width:max-content}
+body:not(.mini) main #pages button:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+html:has(body:not(.mini) #pages){scroll-padding-top:calc(var(--transport-h,0px) + var(--pages-h,0px) + 8px)}
+body:not(.mini) main:not(.preflight) .toolbar{top:calc(var(--transport-h,0px) + var(--pages-h,0px))}
+body:not(.mini) main .lists>section:has(>#lootScroll){display:flex;flex-direction:column;min-width:0}
+body:not(.mini) #lootScroll{container-type:inline-size;min-height:0;max-height:none;flex:1 0 min(calc(var(--loot-rows,220px) + 1px),max(315px,100dvh - var(--transport-h,0px) - var(--pages-h,0px) - 205px));scroll-padding-top:var(--loot-head,35px)}
+
+#lootScroll td:first-child{overflow-wrap:anywhere}
+@container(max-width:570px){
+ #lootScroll .muField select{field-sizing:content;min-width:4ch}
+ #lootScroll :is(td,th){padding-inline:3px}
+}
+@container(max-width:390px){
+ #lootScroll table{font-size:13px}
+ #lootScroll :is(td,th){padding-inline:2px}
+}
+@media(max-width:610px){
+ body:not(.mini) main #pages button{flex:1 0 22%;min-width:max-content;padding-inline:3px}
+}
+
 </style>
