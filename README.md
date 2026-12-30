@@ -1,6 +1,6 @@
 # Atlas Tracker for Windows
 
-Source available · Inspect the code for build 1798642947. See [release provenance](PROVENANCE.md) and [dependency notices](THIRD-PARTY.md).
+Source available · Inspect the code for build 1798651789. See [release provenance](PROVENANCE.md) and [dependency notices](THIRD-PARTY.md).
 
 ## License scope
 

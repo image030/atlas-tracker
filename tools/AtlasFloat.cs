@@ -1051,8 +1051,8 @@ Cursor=Cursors.Hand;TabStop=true;KeyDown+=(s,e)=>{if(h.editing)h.OrderKey(i,e);e
                 }
                 if(id==3)Write(g,h.V(8),7,Math.Max(stride,y),w-14,12,Gold);return;
             }
-            var keys=id==1?new[]{"LAST MOB DPS","D/PEC","CRIT","Hunt DPS","Peak hit"}:id==9?new[]{"DODGES","EVADES","DEFLECTS","Hits taken","Damage taken"}:new[]{"RATED DPS","USES/MIN","CRIT","Crit damage bonus","Reload bonus"};
-            int[] ids=id==1?new[]{4,5,6,7,23}:new[]{28,29,30,26,34};
+            var keys=id==1?new[]{"HUNT DPS","D/PEC","CRIT","Last mob DPS","Peak hit"}:id==9?new[]{"DODGES","EVADES","DEFLECTS","Hits taken","Damage taken"}:new[]{"RATED DPS","USES/MIN","CRIT","Crit damage bonus","Reload bonus"};
+            int[] ids=id==1?new[]{7,5,6,4,23}:new[]{28,29,30,26,34};
             int cols=w<250?2:3;
             for(int j=0;j<(detail?5:3);j++){
                 var value=id==10?(j==4?h.V(17):h.V(j+1)):h.M(ids[j]);

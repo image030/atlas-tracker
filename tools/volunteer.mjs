@@ -92,13 +92,13 @@ const {url}=await dashboard(session,()=>({slotView:ledger.view(),running,coverag
   running=false;coverage=false;
   queue.length=0;listings.length=0;kills.length=0;await collector.stop();return;
  }
- if(player&&['pause','resume','finish'].includes(op))return ledger.lifecycle(op);
+ if(player&&['pause','resume','finish'].includes(op))return ledger.lifecycle(op).then(()=>{if(ledger.book&&ledger.dirtyStock){player.slots.store(ledger.book);ledger.dirtyStock=false}});
  await collector.drain();
  if(op==='resume'&&collector.error)throw Error('Unable to synchronize log');
 });
 console.log((player?'Atlas setup: ':'Hunt dashboard: ')+url+'\nKeep this window open. Press Ctrl+C to stop.');
 if(process.env.ATLAS_OPEN!=='no'&&(process.stdin.isTTY||process.env.ATLAS_OPEN==='yes')&&process.platform==='win32')spawn('explorer.exe',[url],{windowsHide:true,stdio:'ignore'}).on('error',()=>console.log('Open the dashboard address above.'));
-setInterval(()=>ledger.poll(),player?250:1000);
+setInterval(()=>ledger.poll().then(()=>{if(ledger.dirtyStock&&player&&ledger.book){player.slots.store(ledger.book);ledger.dirtyStock=false}}).catch(()=>{collector.error="Stock or log sync failed. Check available storage."}),player?250:1000);
 if(desktop){
  const {createInterface}=await import('node:readline')
  const input=createInterface({input:process.stdin})

@@ -112,17 +112,64 @@ partial class AtlasLauncher : Form {
     }
     AtlasUpdates updates;
     Func<Task<bool>> safeRestart;
-    async void RequestExit(){
-        if(exitPending||closing)return;
-        exitPending=true;
-        try{
-            if(safeRestart!=null&&!await safeRestart()){
-                RestoreTracker();MessageBox.Show(this,"Pause or finish your hunt before exiting Tracker.","Hunt in progress");return;
-            }
-            if(!closing){exitRequested=true;Close();}
-        }catch(Exception){if(!closing)MessageBox.Show(this,"Could not check the hunt. Pause or finish it before exiting.");}
-        finally{exitPending=false;}
-    }
+Func<string,Task<string>> inspect;
+Form tierHud;
+void Stocks(string[] rows,Action hidden){
+ if(tierHud==null||tierHud.IsDisposed){
+ tierHud=new Form{Text="Enhancers",FormBorderStyle=FormBorderStyle.SizableToolWindow,TopMost=true,ShowInTaskbar=false,BackColor=Color.FromArgb(18,21,24),AutoScroll=true,Font=new Font("Consolas",10)};
+ tierHud.FormClosed+=(s,e)=>{if(!closing)hidden();};
+ }
+ var f=tierHud;f.SuspendLayout();
+ while(f.Controls.Count>0)f.Controls[0].Dispose();
+ int y=5;
+ foreach(var r in rows){
+ f.Controls.Add(new Label{Left=10,Top=y,Width=300,Height=21,Text=r.StartsWith("!")?" "+r.Substring(1):r,UseMnemonic=false,ForeColor=r.StartsWith("!")?Color.Salmon:y==5?Color.BurlyWood:Color.WhiteSmoke});
+ y+=21;}
+ f.ClientSize=new Size(305,Math.Min(y+4,480));f.ResumeLayout();if(!f.Visible)f.Show();
+}
+DialogResult Decision(string state,bool discard){
+ using(var f=new Form{Text="Atlas Tracker",FormBorderStyle=FormBorderStyle.FixedDialog,MinimizeBox=false,MaximizeBox=false,StartPosition=FormStartPosition.CenterParent,BackColor=Color.FromArgb(19,22,25),ForeColor=Color.WhiteSmoke,ClientSize=new Size(494,174),Font=new Font("Segoe UI",10),ShowInTaskbar=false}){
+ f.Controls.Add(new Label{Text=discard?"Discard this hunt?":state=="finished"?"This hunt is waiting for review":state=="paused"?"Your hunt is paused":"You’re still tracking",Font=new Font("Segoe UI",14,FontStyle.Bold),Left=18,Top=14,Width=425,Height=33});
+ f.Controls.Add(new Label{Text=discard?"Your unsaved hunt will be deleted.":"Cancel to check costs before saving.",ForeColor=Color.Silver,Left=19,Top=53,Width=457,Height=48});
+ for(int i=0;i<3;i++){
+ if(discard&&i==0)continue;
+ var b=new Button{Text=i==0?"Stop & save":i==1?(discard?"Discard hunt":"Stop & discard"):"Cancel",UseMnemonic=false,DialogResult=i==0?DialogResult.Yes:i==1?DialogResult.No:DialogResult.Cancel,Left=18+i*155,Top=115,Width=148,Height=40,FlatStyle=FlatStyle.Flat,BackColor=i==0?Color.BurlyWood:Color.FromArgb(37,42,47),ForeColor=i==0?Color.Black:i==1?Color.LightSalmon:Color.WhiteSmoke};
+ b.FlatAppearance.BorderSize=0;f.Controls.Add(b);if(i==2){f.CancelButton=b;f.ActiveControl=b;}
+ }
+ return f.ShowDialog(this);
+ }
+}
+async void RequestExit(){
+ if(exitPending||closing)return;
+ exitPending=true;
+ try{
+ if(inspect==null)return;
+ string state=(await inspect("window.exitState?window.exitState():'busy'")).Trim('"');
+ if(state!="idle"&&state!="stored"){
+ RestoreTracker();
+ if(state!="live"&&state!="paused"&&state!="finished"){MessageBox.Show(this,"Tracker is busy. Try again shortly.");return;}
+ var answer=Decision(state,false);
+ if(answer!=DialogResult.Yes&&answer!=DialogResult.No)return;
+ if(answer==DialogResult.No&&Decision(state,true)!=DialogResult.No)return;
+ await inspect(answer==DialogResult.Yes?"void window.exitChoice('save')":"void window.exitChoice('discard')");
+ string result="";
+ for(int i=0;i<150;i++){await Task.Delay(100);result=await inspect("window.exitTask");if(result!="\"working\"")break;}
+ if(result!="\"ok\""){MessageBox.Show(this,"Tracker stayed open. Review costs and check the save status before exiting.");return;}
+ }
+ if(!closing){exitRequested=true;Close();}
+ }catch(Exception){if(!closing)MessageBox.Show(this,"Could not verify hunt status. Tracker will stay open.");}
+ finally{exitPending=false;}
+}
+
+
+
+
+
+
+
+
+
+
     void SetupTray(){
         var menu=new ContextMenuStrip();
         menu.Items.Add("Open Atlas Tracker",null,(s,e)=>RestoreTracker());
@@ -411,7 +458,7 @@ var banner=new Banner(x=>core.PostWebMessageAsString(x));int budgetSignals=0;
                 string action=i==11?"pet":"quick"+(i-12);
                 banner.cells[i].Click+=(s,e)=>core.PostWebMessageAsString(action);
             }
-            safeRestart=async ()=>{
+inspect=js=>core.ExecuteScriptAsync(js);            safeRestart=async ()=>{
                 browser.Enabled=false;
                 try{return await core.ExecuteScriptAsync("!!(profilesReady && pauseReady && !setupBusy && !holding && !saving && (!tracking || data?.pausedAt) && !el('review').open)")== "true";}
                 finally{browser.Enabled=true;}
@@ -438,7 +485,7 @@ var banner=new Banner(x=>core.PostWebMessageAsString(x));int budgetSignals=0;
             FormClosed+=(sender,args)=>watch.Dispose();
             core.WebMessageReceived+=async (s,e)=>{
                 if(e.Source!=url)return;
-                string msg=e.TryGetWebMessageAsString();
+                string msg=e.TryGetWebMessageAsString(); if(msg.StartsWith("tierShow|")){Stocks(msg.Substring(9).Split('|'),()=>core.PostWebMessageAsString("tierClosed"));return;}if(msg=="tierHide"){if(tierHud!=null&&!tierHud.IsDisposed)tierHud.Hide();return;}if(msg=="tierSound"){if(!uiTest)System.Media.SystemSounds.Beep.Play();return;}
                 if(msg.StartsWith("clock|")){
  var fields=msg.Split('|');
  if(fields.Length!=5)return;
@@ -1145,7 +1192,7 @@ if(msg=="recoverHeader"&&panels[2]!=null)panels[2].Header(false);if(msg.StartsWi
                 e.Cancel=true;BeginInvoke(new Action(RequestExit));
                 return;
             }
-            closing=true;
+            closing=true;if(tierHud!=null)tierHud.Dispose();
         };
         Shown+=(s,e)=>{
             ListenForActivation();
