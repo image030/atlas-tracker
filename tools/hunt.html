@@ -73,6 +73,15 @@ main .muHint{font-size:12px;margin:0 0 10px}
 #returnCounts{white-space:pre-wrap;font-size:14px;font-weight:600;margin:12px 0 4px}
 @media(max-width:850px){#rangeBox #rangeMetrics{grid-template-columns:repeat(3,minmax(0,1fr))}#rangeBox #rangeMetrics>div:last-child{grid-column:span 3}}
 @media(max-width:560px){#rangeBox #rangeMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}.returnBars button:nth-child(even) span{display:none}#historyChart{padding:10px}#rangeBox #rangeMetrics>div:last-child{grid-column:auto}}
+#transport button{width:85px;flex:none;min-height:31px;border:1px solid #57616c;border-radius:5px;background:#1f2630;color:#f1f3f5;font-weight:600;white-space:nowrap;padding:4px}
+#transport #trackStart:enabled{color:#151514;background:#e4c78d;border-color:#ebd4aa}
+#transport button:disabled{background:#12161c;color:#89929d;border-color:#353d46;opacity:1;cursor:default}
+#transport button:enabled:hover{border-color:#e4c78d}
+#transport button:focus-visible{outline:2px solid #fff;outline-offset:1px}
+#transport strong{min-width:0}
+@media(max-width:540px){#transport{padding:5px;gap:4px}#transport button{width:64px;font-size:12px;padding:2px}#transport #trackStart{width:75px}#transport strong{font-size:12px}}
+#transport #topReview{color:#e9cf9d;border-color:#96784b}
+@media(max-width:540px){#transport.finished{display:grid;grid-template-columns:repeat(4,1fr)}#transport.finished strong{grid-column:1/-1}#transport.finished button{width:100%!important}}
 </style><style>
 #metricGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:5px}#metricGrid div{background:#121d2b;padding:7px;color:#aabed2;font-size:12px}#metricGrid b{display:block;color:white;font-size:16px}#weaponAnchor{position:relative;min-width:0}
 #weaponMatches:not([hidden]){position:absolute;inset:100% 0 auto;z-index:101;display:grid;grid-template-columns:1fr;gap:2px;max-height:min(34vh,300px);overflow:auto;background:#111b29;border:1px solid #425266;border-radius:6px;padding:4px;box-shadow:0 12px 24px #0008}
@@ -1443,13 +1452,18 @@ function dppBasis(d,cost){
 function transport(){
  if(!lobby||!el('transport'))return;
  const paused=tracking?data?.pausedAt:pausedInfo;
- set('trackToggle',!tracking&&!paused?'Start tracking':paused?'Resume':'Pause');
- set('trackStop',data?.end?'Review':'Stop');
- set('trackName',(data?.end?'Finished':paused?'Paused':tracking?'Tracking':'Ready')+' · '+(tracking?(run.trackedName||equippedKit()?.name):pausedInfo?.profile||el('profile').value||run.kits[0]?.name||'Loot only'));
- el('trackToggle').hidden=!!(tracking&&data?.end);
- el('trackStop').hidden=!tracking&&!paused;
- el('trackToggle').disabled=setupBusy||holding||saving;
- el('trackStop').disabled=holding||saving;
+ const pending=!!(!tracking&&pausedInfo?.finished),done=!!(tracking&&data?.end)||pending,busy=setupBusy||holding||saving;
+ const start=el('trackStart'),pause=el('trackToggle'),stop=el('trackStop');
+ const label=(b,name,hint)=>{if(b.textContent!==name)b.textContent=name;b.title=hint;b.setAttribute('aria-label',hint)};
+ label(start,done?'New hunt':'Start',done?'New hunt · return to setup':'Start tracking');
+ label(pause,paused&&!done?'Resume':'Pause',paused&&!done?'Resume hunt':'Pause hunt and save for later');
+ label(stop,'Stop','Stop hunt and review costs');
+ start.disabled=busy||!done&&(tracking||!!paused||el('start').disabled);
+ const review=el('topReview');review.hidden=!done;review.disabled=busy;review.title='Review costs and save this hunt';review.textContent='Review';
+ el('transport').classList.toggle('finished',done);
+ pause.disabled=stop.disabled=busy||done||(!tracking&&!paused);
+ set('trackName',(done?'Finished':paused?'Paused':tracking?'Tracking':'Ready')+' · '+(tracking?(run.trackedName||equippedKit()?.name):pausedInfo?.profile||el('profile').value||run.kits[0]?.name||'Loot only'));
+ el('trackName').title=el('trackName').textContent;
 }
 function render(){slotSync();
  transport();
@@ -1514,6 +1528,7 @@ function pauseInput(){
 async function continueHunt(review=false){
  if(!pausedInfo||!gear||holding||tracking)return;
  const path=el('path').value.trim();
+ if(!review&&pausedInfo.finished)return;
  if(!review&&(!path||logState!=='ready')){set('profileNote','Choose a readable chat.log before resuming.');el('path').focus();return}
  holding=true;seq++;el('continueHunt').disabled=el('start').disabled=true;
  try{
@@ -1530,6 +1545,7 @@ async function continueHunt(review=false){
   pausedInfo=null;el('pausedCard').hidden=true;
   liveControls();updateNetwork();
   if(review){
+   if(state.end){await refresh();render();openReview();return}
    await refresh('finish');
    if(data.end)openReview();else set('notice','Unable to finish. Your hunt is still paused.');
    return
@@ -1548,7 +1564,7 @@ el('hold').onclick=async()=>{
 async function refresh(op='state'){
  if((holding||saving)&&op==='state')return;
  const id=++seq;
- try{const r=await fetch(op,{method:op==='state'?'GET':'POST',...(op==='pause'&&lobby?{headers:{'Content-Type':'application/json'},body:JSON.stringify(pauseInput())}:{})});if(!r.ok)throw Error();const d=await r.json();if(id!==seq)return;if(data&&data.start!==d.start&&data.running!==false){const prepared=data.running===false?run.pills.filter(p=>p.end>Date.now()).map(p=>({...p,start:Date.now(),carry:true,cost:0})):[],method=el('spendMethod').value;rates={};const kits=run.kits.map(k=>({...k,prior:0,count:k.dot?0:null}));run=fresh();run.kits=kits;run.pills=prepared;run.trackedName=el('profile')?.value||el('profileName')?.value;manual='';el('spendMethod').value=method;run.timed=method==='timer';el('reconcile').hidden=true;el('extra').value=0;message('');drawButtons();el('lootSearch').value='';delete el('priced').dataset.list;el('priced').replaceChildren();el('cost').value=el('uses').value=el('label').value='';set('notice','');if(gear)calculate()}if(data?.start!==d.start||d.end)resumeKit=null;
+ try{const r=await fetch(op,{method:op==='state'?'GET':'POST',...((op==='pause'||op==='finish')&&lobby?{headers:{'Content-Type':'application/json'},body:JSON.stringify({...pauseInput(),pendingReview:op==='finish'})}:{})});if(!r.ok)throw Error();const d=await r.json();if(id!==seq)return;if(data&&data.start!==d.start&&data.running!==false){const prepared=data.running===false?run.pills.filter(p=>p.end>Date.now()).map(p=>({...p,start:Date.now(),carry:true,cost:0})):[],method=el('spendMethod').value;rates={};const kits=run.kits.map(k=>({...k,prior:0,count:k.dot?0:null}));run=fresh();run.kits=kits;run.pills=prepared;run.trackedName=el('profile')?.value||el('profileName')?.value;manual='';el('spendMethod').value=method;run.timed=method==='timer';el('reconcile').hidden=true;el('extra').value=0;message('');drawButtons();el('lootSearch').value='';delete el('priced').dataset.list;el('priced').replaceChildren();el('cost').value=el('uses').value=el('label').value='';set('notice','');if(gear)calculate()}if(data?.start!==d.start||d.end)resumeKit=null;
  if(d.pausedAt&&active()){resumeKit=active().index;active().end=d.pausedAt}
  if(data?.pausedAt&&!d.pausedAt&&resumeKit!=null){
   if(automatic()&&run.timed&&run.kits[resumeKit]?.count===null)
@@ -1826,7 +1842,7 @@ function showHunts(rows){
 }
 fetch('history').then(r=>r.json()).then(showHunts).catch(()=>set('balance','History unavailable.'));
 async function exitHunt(){
- if(!tracking||holding||saving||(!run.saved&&!confirm('Stop and discard this hunt? No history will be saved.')))return;
+ if(!tracking||holding||saving||(!run.saved&&!confirm(data?.end?'Discard this unsaved hunt and return to setup? Choose Cancel to keep it and use Review costs to save.':'Stop and discard this hunt? No history will be saved.')))return;
  holding=true;seq++;
  try{
   const result=await postLocal('discard',{});
@@ -1885,7 +1901,7 @@ function openReview(){
   reviewLines.push({...g,include,unit,markup,cost:row.insertCell()});
  }
  body.closest('table').hidden=!groups.size;
- calculateReview();el('review').showModal()
+ calculateReview();if(!el('review').open)el('review').showModal()
 }
 el('review').oninput=calculateReview;
 el('cancelReview').onclick=()=>el('review').close();
@@ -1905,7 +1921,7 @@ el('saveReview').onclick=async()=>{
  try{await saveReviewed()}finally{el('saveReview').disabled=false}
 };
 async function saveReviewed(){
- if(!data||saving||lobby&&!tracking||!el('cost').reportValidity()||(automatic()&&!el('extra').reportValidity()))return;
+ if(!data||saving||lobby&&!tracking)return;if(!el('cost').checkValidity()||(automatic()&&!el('extra').checkValidity())){set('reviewNote','Check weapon spend and additional costs before saving.');return}
  saving=true;el('finish').disabled=el('reset').disabled=true;
  try{
   if(!data.end)await refresh('finish');drawButtons();
@@ -1913,10 +1929,10 @@ async function saveReviewed(){
   const r=await fetch('history',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(settings())});
   if(!r.ok)throw Error();
   showHunts(await r.json());run.saved=true;el('review').close();render();set('notice','Hunt saved on this PC.')
- }catch{set('reviewNote','Unable to save. Keep the tracker open and retry.')}
- finally{saving=false;el('finish').disabled=el('reset').disabled=false}
+ }catch{set('reviewNote','Save failed. Your hunt remains open for review. Check the connection and retry.')}
+ finally{saving=false;el('finish').disabled=el('reset').disabled=false;transport()}
 };el('cost').oninput=()=>{manual=el('cost').value;render()};
-el('reset').onclick=()=>exitHunt();el('discard').onclick=()=>exitHunt();
+el('reset').onclick=()=>!run.saved&&data?.end?el('finish').click():exitHunt();el('discard').onclick=()=>exitHunt();
 el('save').onclick=()=>{if(!data)return;const a=document.createElement('a');a.download='atlas-hunt-'+data.start+'.json';a.href=URL.createObjectURL(new Blob([JSON.stringify({...data,...settings(),unitsPerPED:10000},null,2)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 const lobby=!!el('hub');
 for(const mod of ['Ctrl+Alt+','Ctrl+Shift+','Alt+Shift+'])for(let i=1;i<=9;i++)el('hotkey').add(new Option(mod+i,mod+i));
@@ -2291,7 +2307,7 @@ function preflight(){
  if(Number(el('budget').value)>0)el('costPreview').append(' Budget '+el('budget').value+' PED.');
  el('continueHunt').disabled=holding||!ready;
  set('start',pausedInfo?'Start new hunt':basic?'Start without costs':'Start hunt');
- el('start').disabled=!profilesReady||!pauseReady||setupBusy||holding||!ready||(!has&&!basic);
+ el('start').disabled=!profilesReady||!pauseReady||setupBusy||holding||!ready||(!has&&!basic);transport();
 }
 async function checkLog(remember=false){
  const id=++checkId,path=el('path').value.trim();
@@ -2327,7 +2343,7 @@ if(lobby){
  const feedback=document.createElement('button');
  feedback.id='giveBeta';feedback.textContent='Feedback';const footer=document.createElement('footer');footer.id='trackerFoot';footer.append(feedback);document.body.append(footer);
  const transportBar=document.createElement('div');transportBar.id='transport';
- transportBar.innerHTML='<strong id="trackName"></strong><button id="trackToggle">Start tracking</button><button id="trackStop" hidden>Stop</button>';
+ transportBar.innerHTML='<strong id="trackName"></strong><button id="topReview" hidden aria-label="Review costs and save">Review</button><button id="trackStart">Start</button><button id="trackToggle">Pause</button><button id="trackStop">Stop</button>';
  document.body.prepend(transportBar);
  // Keep measured heights in step with text scaling, wrapping, and live receipts.
  const pages=el('pages'),scroller=el('lootScroll');
@@ -2342,7 +2358,17 @@ if(lobby){
  });
  heights.forEach((v,node)=>sizeWatch.observe(node));
 
- el('trackToggle').onclick=()=>el(tracking?'hold':pausedInfo?'continueHunt':'start').click();
+ el('topReview').onclick=()=>el(tracking?'finish':'finishPaused').click();
+ el('trackStart').onclick=()=>{
+  if(holding||saving||setupBusy)return;
+  if(pausedInfo?.finished||tracking&&data?.end&&!run.saved){el('topReview').click();return}
+  if(tracking){if(data?.end)exitHunt();return}
+  if(pausedInfo)return;
+  if(!el('start').disabled){el('start').click();return}
+  page('hunt');setupView(false);
+  el(logState!=='ready'?'browse':'basicHunt').focus()
+ };
+ el('trackToggle').onclick=()=>el(tracking?'hold':'continueHunt').click();
  el('trackStop').onclick=()=>el(tracking?'finish':'finishPaused').click();
  feedback.onclick=()=>{set('betaStatus','');el('betaNotes').showModal()};
  el('copyBeta').onclick=async()=>{
@@ -2452,6 +2478,7 @@ if(lobby){
   const input=profileInput();
   if(holding)return;
   if(op==='start'&&(!pauseReady||!profilesReady||logState!=='ready'||(!run.kits.length&&!el('basicHunt').checked)))return;
+  if(op==='start'&&pausedInfo?.finished){el('finishPaused').click();return}
   if(op==='start'&&pausedInfo){
    if(!confirm('Start a new hunt and DISCARD the paused hunt without saving? Cancel and choose Finish & review to save it first.'))return;
    input.replaceId=pausedInfo.start;
@@ -2481,6 +2508,7 @@ if(lobby){
   pauseReady=true;
   if(!p||tracking){preflight();return}
   pausedInfo=p;preflight();el('pausedCard').hidden=false;
+  if(p.finished){el('pausedCard').querySelector('small').textContent='FINISHED · NOT SAVED';el('continueHunt').hidden=true;el('discardPaused').hidden=true;set('finishPaused','Review and save');set('setupTitle','Finished hunt ready for review');set('setupSummary','Review and save before starting a new hunt.');el('start').disabled=true}
   set('pausedTitle',(p.label||'Hunt')+' / '+new Date(p.at).toLocaleString()+' / '+money(p.loot)+' PED loot');
  }).catch(()=>set('profileNote','Unable to check paused hunts.'));
  el('start').disabled=true;

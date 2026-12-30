@@ -104,6 +104,7 @@ const player={slots,
    }
    if(op==='start'){
     const paused=history?.paused();
+    if(paused?.state.end)return reply({error:'Review and save the finished hunt first.'},409);
     if(input.resumeId){
      if(!paused||paused.state.start!==input.resumeId)return reply({error:'Paused hunt unavailable.'},409);
      await start(path,paused.state);
