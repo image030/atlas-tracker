@@ -2496,7 +2496,7 @@ function tiers(part='Weapon',name=''){
  }
  function size(){for(const r of lines){r.row.style.display=r.tier<=+unlocked.value?'grid':'none';r.update()}}
  low.oninput=unlocked.onchange=size;size()
- add(d,'p','Enter paid PED per enhancer. Blank means unpriced. Unit TT is separate from the observed refund. Refunds are deducted once. Damage uses the existing estimate. Other effects require verified readings. Unpriced breaks are excluded.')
+ add(d,'p','Enter paid PED per enhancer. Blank means unpriced. Unit TT is separate from the observed refund. Refunds are deducted once. Damage uses the existing estimate. Estimates assume additive slots and max skill. Enter readings to override. Economy estimates never change spend. Unpriced breaks are excluded.')
  const unitTT={Damage:0.8,Accuracy:0.4,Range:0.4,Economy:1,'Skill Modification':0.6,Defense:0.4,Durability:0.6}
  const ttHelp=add(d,'p')
  const drawTT=()=>{const types=[...new Set(lines.filter(x=>x.tier<=+unlocked.value&&x.type.value).map(x=>x.type.value))];ttHelp.textContent=types.length?'Catalog TT per unit · '+types.map(x=>x+' '+unitTT[x].toFixed(2)).join(' · ')+' PED':''}
@@ -2539,8 +2539,14 @@ function tiers(part='Weapon',name=''){
  const info=kit?.readings||{}
  if(weapon&&v.active.tierEffect){
   const t=v.active.tierEffect
+  
+  const p=t.projection
+  if(p)add(d,'small',['Estimated',p.accuracySlots&&t.exact.crit==null?'Max-skill crit '+p.crit+'%':'',p.rangePercent?(p.range?p.range+' m range':'Range +'+p.rangePercent+'%'):'',p.skill?'Weapon levels +'+p.skill:'',p.economy?'Weapon only '+p.economy.join('–')+' PEC/use':p.economySlots&&t.exact.pec==null?'Economy ~1–1.1% less per socket before other modifiers':''].filter(Boolean).join(' · '))
   add(d,'small',[t.notes.length?'Excluded from projection: '+t.notes.join(', '):'',t.exact.crit!=null?'Crit '+t.exact.crit+'%':'',t.exact.eff!=null?'Efficiency '+t.exact.eff+'%':'',t.exact.pec!=null?'Full cost '+t.exact.pec+' PEC/use':''].filter(Boolean).join(' · '))
- }else if(!weapon&&active.length)add(d,'small',Array.from(new Set(active.map(r=>r.type==='Defense'?(info.protection!=null?info.channel+' '+info.protection:'Defense not calculated'):(info.durability!=null?'Durability '+info.durability:'Durability not calculated')))).join(' · '))
+ }else if(!weapon&&active.length){
+  const p=kit.projection
+  if(p)add(d,'small',[p.protectionPercent?'Base protection +'+p.protectionPercent+'% est.':'',...Object.entries(p.defense).filter(([k])=>p.protectionPercent||k===info.channel).map(([k,v])=>k+' '+v+(k===info.channel?' measured':' est.')),p.durabilityPercent?'Durability '+(p.durability??('+'+p.durabilityPercent+'%'))+(info.durability!=null?' measured':' est.'):''].filter(Boolean).join(' · '))
+ }
  const actions=bar()
  async function write(values){
   if(data.start!==start||!await requestSlot({op:'stock',values:{...values,revision,start}})){note.textContent='Stock or hunt changed. Reopen and check remaining quantities.';return}
