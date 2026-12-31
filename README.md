@@ -1,6 +1,6 @@
 # Atlas Tracker for Windows
 
-Source available · Inspect the code for build 1798662509. See [release provenance](PROVENANCE.md) and [dependency notices](THIRD-PARTY.md).
+Source available · Inspect the code for build 1798719392. See [release provenance](PROVENANCE.md) and [dependency notices](THIRD-PARTY.md).
 
 ## License scope
 
@@ -35,3 +35,5 @@ Network origin https://entropiaatlas.com
 The selected chat.log can contain private text. The local parser sees full lines. The slot selector saves private-slots-v1.json locally and can register Ctrl+Alt+number shortcuts while hunting. Disable optional shortcuts to avoid conflicts. The desktop reporter and the command-line environment configuration differ. Review tools/volunteer.mjs before running that script separately.
 
 Saving a hunt remembers per-item markup in the local hunt journal. Later hunts reuse those rates until you change or reset them.
+
+Use Enhancer stacks on a saved single-weapon loadout to set quantities. Check mismatches against the equipped item. Empty damage tiers affect future shots. Shrapnel uses exact quantity when compatible with the printed value.

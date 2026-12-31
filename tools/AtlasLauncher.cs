@@ -849,7 +849,8 @@ if(msg=="recoverHeader"&&panels[2]!=null)panels[2].Header(false);if(msg.StartsWi
                       run.kits[0].chip=previousChip;run.castLog=[];run.pills=originalBuffs;
                       run.pills.at(-1).carry=true;render();
                       const burst={loot:12500,drops:[{name:'Oil',qty:2,value:4000},{name:'Hide',qty:5,value:6500},{name:'Oil',qty:1,value:2000}]};
-                      if(lastDropText({lastDrop:burst})!=='Total  1.2500 PED\nOil   ·   0.6000 PED\nHide   ·   0.6500 PED'||lastDropText({lastDrop:burst},true)!=='Total  1.2500 PED\n3 × Oil   ·   0.6000 PED\n5 × Hide   ·   0.6500 PED')return 'Last Drop breakdown failed';
+                      if(lastDropText({lastDrop:burst})!=='Total  1.25 PED\nOil   ·   0.60 PED\nHide   ·   0.65 PED'||lastDropText({lastDrop:burst},true)!=='Total  1.25 PED\n3 × Oil   ·   0.60 PED\n5 × Hide   ·   0.65 PED')return 'Last Drop breakdown failed';
+                      if(lastDropText({lastDrop:{loot:95808,drops:[{name:'Shrapnel',qty:95808,value:95808}]}})!=='Total  9.5808 PED\nShrapnel   ·   9.5808 PED')return 'Shrapnel precision failed';
                       data.kills=Array.from({length:25},(_,i)=>({through:(i+1)*20,hits:20,damage:1528,total:(i+1)*1528,seconds:22,at:data.start+28000*(i+1),loot:41888,drops:[{name:'Shrapnel',value:41888,qty:41888}]}));
                       {
                        const fixture=[[1,426100,100],[49,245000,101],[244370,244391,101],[61,122000,101],[44,44000,100],[5,20000,100],[8,8000,550],[6,6000,500],[6,3000,250],[1,100,100]];

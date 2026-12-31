@@ -160,7 +160,7 @@ body[data-palette=Midnight] :is(p,small,label){color:#cbd2de}
 <label>Compatible amplifier<select id="amp"><option value="">No amplifier</option></select></label>
 <label>Damage enhancers<input type="number" min="0" max="10" value="0" id="slots"></label>
 </div>
-<div class="row" id="quickSaveRow"><button id="quickSave" disabled>Save loadout</button><span id="quickPrice">Choose a weapon. Other equipment is optional.</span></div>
+<div class="row" id="quickSaveRow"><button type="button" id="loadTiers">Enhancer stacks</button><button id="quickSave" disabled>Save loadout</button><span id="quickPrice">Choose a weapon. Other equipment is optional.</span></div>
 <h3>Rings</h3><div class="gear mods">
 <label>Left ring<select id="left"></select></label><label>Right ring<select id="right"></select></label></div>
 <h3>Armor</h3><div class="gear"><label>Armor set<select id="armor"></select></label><label>Armor plate<select id="plate"><option value="">None</option></select></label></div>
@@ -1311,6 +1311,9 @@ Promise.all([fetch('gear').then(r=>r.json()),fetch('library').then(r=>r.json()).
  pick();if(lobby){choosePet(preferredPet,preferredPassive);if(run.kits.length)restore({...run.kits[0],name:el('profileName').value,pet:preferredPet,passive:preferredPassive,out:petOut},false)}
 }).catch(()=>set('gear-state','Catalog unavailable. Reopen the tracker.'));
 
+function dropPED(value){
+ return (value/10000).toFixed(4).replace(/(\.\d{2}\d*?)0+$/,'$1')
+}
 function lastDropText(d,detail=false){
  const event=d?.lastDrop??d?.kills?.at(-1);
  if(!event?.drops?.length)return 'Waiting for loot…';
@@ -1319,7 +1322,7 @@ function lastDropText(d,detail=false){
   const row=items.get(name)||{qty:0,value:0};
   row.qty+=qty;row.value+=value;items.set(name,row)
  }
- return ['Total  '+money(event.loot)+' PED',...[...items].map(([name,x])=>(detail?x.qty+' × ':'')+name+'   ·   '+money(x.value)+' PED')].join('\n')
+ return ['Total  '+dropPED(event.loot)+' PED',...[...items].map(([name,x])=>(detail?x.qty+' × ':'')+name+'   ·   '+dropPED(x.value)+' PED')].join('\n')
 }
 const money=x=>(x/10000).toFixed(4);
 function ledgerTable(id,rows){
@@ -2034,7 +2037,7 @@ function midnightPacket(p,fields){
   });
  const rows=a=>a.map(row=>row.map(v=>String(v).replace(/[\t\r\n|]/g,' ')).join('\t')).join('\n');
  return ['midnight',number(rated?.dps),number(rated?.rate),number(rated?.critChance,'%'),number(rated?.critBonus,'%'),
-    items.size?money(event.loot):'—',rows([...items].map(([name,r])=>[name,r.qty.toLocaleString('en-US'),money(r.value)])),rows(timers),
+    items.size?dropPED(event.loot):'—',rows([...items].map(([name,r])=>[name,r.qty.toLocaleString('en-US'),dropPED(r.value)])),rows(timers),
     data?.end?'Finished · Start a new hunt to edit':data?.pausedAt?'Paused · Resume to add or renew':el('limitNote').textContent.replaceAll('|',' '),tracking&&!data?.end?(data?.pausedAt?'paused':'live'):'closed',
     el('time').textContent,el('huntRate').textContent,...fields.slice(11).map(x=>x.replaceAll('|',' ')),p.hidden.filter(x=>x.startsWith('Banner:')).join(','),number(rated?.reload,'%')].join('|')
 }
@@ -2444,7 +2447,18 @@ function tierCosts(d){
  return [...groups.values()]
 }
 function tierSpend(d){return tierCosts(d).reduce((sum,g)=>sum+(g.cost?g.qty*g.unit-g.refund:0),0)}
+const stockAlert=document.createElement('button')
+stockAlert.id='stockAlert';stockAlert.hidden=true;stockAlert.type='button';stockAlert.setAttribute('role','alert')
+stockAlert.style.cssText='position:fixed;right:12px;bottom:15px;z-index:2000;max-width:min(420px,90vw);white-space:normal;background:#261e14;color:#ffda8d;border:1px solid #bb8741;padding:12px'
+stockAlert.onclick=()=>tiers()
+document.body.append(stockAlert)
 function tierStatus(){
+ const stock=data?.slotView
+ const equipment=stock?.stock?.equipment.find(e=>e.part==='Weapon'&&e.name===stock.active.weapon&&(e.slot==null||e.slot===stock.active.id))
+ const row=equipment?.rows.find(x=>x.warning)
+ const mismatch=tracking&&row&&{item:equipment.name,tier:row.tier,expected:row.warning.expected,remaining:row.warning.reported}
+ stockAlert.hidden=!mismatch
+ if(mismatch)stockAlert.textContent='Check '+mismatch.item+' T'+mismatch.tier+' · expected '+mismatch.expected+', log says '+mismatch.remaining+'. Review stacks →'
  const z=data?.slotView?.stock,button=el('tiers')
  if(!button)return
  const pending=(data?.refunds||[]).filter(x=>x.pending).length
@@ -2459,8 +2473,21 @@ function tierStatus(){
  const text=[(kit?.name||'Choose stacks').slice(0,34),...(kit?.rows||[]).map(r=>(r.qty<=z.threshold?'!':' ')+('T'+r.tier).padEnd(4)+r.type.slice(0,16).padEnd(17)+String(r.qty).padStart(5)),...Object.entries(counts).map(([k,v])=>k+' · '+v+' broken'),...(pending?['!'+pending+' pending']:[])].join('|')
  if(tierOn&&text!==tierShown){appBridge?.postMessage('tierShow|'+text);tierShown=text}
 }
-function tiers(part='Weapon',name=''){
- const v=data?.slotView,z=v?.stock,d=tierDialog
+async function setupTiers(){
+ if(tracking)return tiers()
+ calculate()
+ const name=el('nickname').value.trim()||el('profile').value||build?.name
+ const p=profiles.find(x=>x.name.toLowerCase()===name?.toLowerCase())
+ if(!p||p.kits?.length!==1||p.kits[0].weapon!==build?.weapon){set('saveNote','Save or select a single-weapon loadout first.');return}
+ try{
+ const input={name:p.name,weapon:build.weapon}
+ const view=await postLocal('load-stock',input)
+ tiers('Weapon','',{input,view})
+ }catch{set('saveNote','Finish or discard an open hunt and select a priced loadout first.')}
+}
+el('loadTiers').onclick=setupTiers
+function tiers(part='Weapon',name='',setup=null){
+ const v=setup?.view||data?.slotView,z=v?.stock,d=tierDialog
  d.replaceChildren()
  function add(host,tag,text='',cls=''){const e=document.createElement(tag);e.textContent=text;e.className=cls;host.append(e);return e}
  const bar=()=>add(d,'div','','tier-bar')
@@ -2470,8 +2497,8 @@ function tiers(part='Weapon',name=''){
  const top=bar();add(top,'h2','Enhancer stacks').style.marginRight='auto'
  btn(top,'Close',()=>d.close())
  if(!d.open)d.showModal()
- if(!z||!tracking){add(d,'p','Start a hunt with a saved single-weapon loadout to configure its tiers. Existing damage settings stay in effect until you confirm the stacks.');return}
- const revision=z.revision,start=data.start
+ if(!z||(!tracking&&!setup)){add(d,'p','Start a hunt with a saved single-weapon loadout to configure its tiers. Existing damage settings stay in effect until you confirm the stacks.');return}
+ const revision=z.revision,start=v.start
  const note=add(d,'small','')
  const gearBar=bar(),options=['Weapon','Head','Torso','Arms','Hands','Thighs','Shins','Feet']
  const which=sel(gearBar,options,part,'Equipment')
@@ -2481,7 +2508,7 @@ function tiers(part='Weapon',name=''){
  const current=v.active[partKey]
  name=weapon?v.active.weapon:name||(current&&current!=='-'?current:'')||existing[0]?.name||''
  const label=add(gearBar,'input');label.value=name;label.readOnly=weapon;label.style.flex='1';label.placeholder='Exact equipment name from game';label.setAttribute('aria-label','Equipment name')
- which.onchange=()=>tiers(which.value)
+ which.disabled=!!setup;which.onchange=()=>tiers(which.value)
  if(!weapon){label.onchange=()=>tiers(part,label.value.trim());if(existing.length)sel(gearBar,existing.map(e=>e.name),name,'Choose saved armor').onchange=e=>tiers(part,e.target.value)}
  const kit=existing.find(e=>e.name===name)
  const legacy=weapon&&!kit?Number(v.active.enhancers)||0:0
@@ -2490,13 +2517,15 @@ function tiers(part='Weapon',name=''){
  add(prefs,'span','Low at');const low=num(prefs,z.threshold,99999,'Low stock threshold');low.style.width='68px'
  const sound=add(prefs,'label');const beep=add(sound,'input');beep.type='checkbox';beep.checked=z.beep;add(sound,'span','Beep once')
  if(legacy)add(d,'small','Current profile uses '+legacy+' damage slots. Confirm their actual tiers and quantities before applying.')
+ const tally=add(d,'small');tally.style.letterSpacing='normal'
+ for(const r of kit?.rows||[])if(r.warning)add(d,'p','T'+r.tier+' · expected '+r.warning.expected+', game reported '+r.warning.reported+' remaining on the item. Check each tier, then apply to confirm. Only one break was charged.').style.color='#f5cb80'
  const grid=add(d,'div'),head=add(grid,'div','','tier-row head')
  for(let t of ['Tier','Enhancer','Start','Left','PED each'])add(head,'span',t)
  const lines=[]
  for(let i=1;i<=10;i++){
   const r=kit?.rows.find(x=>x.tier===i),row=add(grid,'div','','tier-row')
   add(row,'b','T'+i);const type=sel(row,weapon?['','Damage','Accuracy','Economy','Range','Skill Modification']:['','Defense','Durability'],r?.type||'','Tier '+i+' type')
-  add(row,'span',r?.start??'—')
+  add(row,'span',(setup?r?.qty:r?.start)??'—')
   const qty=num(row,r?.qty,99999,'Tier '+i+' remaining'),price=num(row,r?.price,1000000,'Tier '+i+' paid PED','0.0001')
   qty.className='qty';price.placeholder='—'
   function update(){qty.disabled=price.disabled=!type.value;row.classList.toggle('low',!!type.value&&qty.value!==''&&+qty.value<=+low.value)}
@@ -2504,6 +2533,12 @@ function tiers(part='Weapon',name=''){
   lines.push({row,type,qty,price,tier:i,update})
  }
  function size(){for(const r of lines){r.row.style.display=r.tier<=+unlocked.value?'grid':'none';r.update()}}
+ function totals(){
+ const rows=lines.filter(x=>x.tier<=+unlocked.value&&x.type.value)
+ const used=(setup?[]:data.refunds||[]).filter(x=>!x.pending&&x.part===part&&x.item===name&&(x.loadout==null||x.loadout===v.active.id)).length
+ tally.textContent=(setup?setup.input.name+' · ':used+' broken · ')+rows.reduce((t,x)=>t+Number(x.qty.value||0),0)+' left · '+rows.filter(x=>+x.qty.value>0).length+' active '+(rows.filter(x=>+x.qty.value>0).length===1?'tier':'tiers')
+ }
+ grid.addEventListener('input',totals);grid.addEventListener('change',totals);unlocked.addEventListener('change',totals);totals()
  low.oninput=unlocked.onchange=size;size()
  add(d,'p','Enter paid PED per enhancer. Blank means unpriced. Unit TT is separate from the observed refund. Refunds are deducted once. Damage uses the existing estimate. Estimates assume additive slots and max skill. Enter readings to override. Economy estimates never change spend. Unpriced breaks are excluded.')
  const unitTT={Damage:0.8,Accuracy:0.4,Range:0.4,Economy:1,'Skill Modification':0.6,Defense:0.4,Durability:0.6}
@@ -2558,6 +2593,14 @@ function tiers(part='Weapon',name=''){
  }
  const actions=bar()
  async function write(values){
+  if(setup){
+   try{
+    setup.view=await postLocal('load-stock',{...setup.input,fingerprint:v.active.fingerprint,values:{...values,revision}})
+    tiers(part,name,setup)
+    tierDialog.querySelector('small').style.letterSpacing='normal';tierDialog.querySelector('small').textContent='Saved · '+setup.view.active.pec+' PEC/use · stacks carry into future hunts.'
+   }catch{note.textContent='Loadout or quantities changed. Reopen stacks.'}
+   return
+  }
   if(data.start!==start||!await requestSlot({op:'stock',values:{...values,revision,start}})){note.textContent='Stock or hunt changed. Reopen and check remaining quantities.';return}
   tierPick=part;tierName=name;tiers(part,name);tierStatus()
  }
@@ -2573,11 +2616,11 @@ function tiers(part='Weapon',name=''){
   for(const [key,f] of Object.entries(fields)){if(!f.checkValidity()){note.textContent='Check the '+key+' reading.';return}if(f.value!=='')readings[key]=key==='channel'?f.value:+f.value}
   await write({name,part,rows,readings,signature:sig,unlocked:+unlocked.value,threshold:+low.value,beep:beep.checked})
  },'ok')
- apply.disabled=!!(data.pausedAt||data.end)
+ if(setup)return;apply.disabled=!!(data.pausedAt||data.end)
  if(appBridge)btn(actions,tierOn?'Hide overlay':'Show overlay',e=>{tierOn=!tierOn;tierPick=part;tierName=name;tierShown='';if(!tierOn)appBridge.postMessage('tierHide');tierStatus();e.target.textContent=tierOn?'Hide overlay':'Show overlay'})
  if(data.pausedAt||data.end)add(d,'p','Stack edits require a running hunt.')
  for(const group of tierCosts(data))add(d,'p',group.name+' × '+group.qty+' · '+(group.cost?fmt(group.qty*group.unit-group.refund,4)+' PED net':'Unpriced'))
- for(const x of (data.refunds||[]).filter(x=>x.reconciledFrom!=null))add(d,'p',x.time+' · '+x.item+' T'+x.tier+' updated to '+x.after+' remaining from chat. One break counted.')
+ for(const x of (data.refunds||[]).filter(x=>x.reconciledFrom!=null))add(d,'p',x.time+' · '+x.item+' T'+x.tier+' · log '+x.remaining+' · '+(x.checkStock?'check quantities':'reviewed')+'. One break counted.')
  for(const x of (data.refunds||[]).filter(x=>x.pending)){
   add(d,'p',x.time+' · '+x.pending+' · '+x.source)
   const choices=kit?.rows.filter(r=>r.qty&&(!x.tier||x.tier===r.tier)&&(!x.family||r.type===x.kind))||[]
@@ -2605,7 +2648,7 @@ window.exitChoice=async mode=>{
  }finally{if(window.exitTask==='working')window.exitTask='review'}
 }
 
-el('tiers').onclick=()=>tiers();appBridge?.addEventListener('message',e=>{if(e.data==='tierClosed'){tierOn=false;tierShown=''}})
+el('tiers').onclick=()=>setupTiers();appBridge?.addEventListener('message',e=>{if(e.data==='tierClosed'){tierOn=false;tierShown=''}})
  el('topReview').onclick=()=>el(tracking?'finish':'finishPaused').click();
  el('trackStart').onclick=()=>{
   if(holding||saving||setupBusy)return;

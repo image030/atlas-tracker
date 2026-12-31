@@ -34,6 +34,8 @@ if(paired){
  delete process.env.ATLAS_WITNESS_KEY;
  delete process.env.ATLAS_DESKTOP_REPORTER;
 }
+import {Segments} from '../lib/segments.mjs'
+import {hunt} from '../lib/hunt.mjs'
 import {catalog} from '../lib/state.mjs';const slots=catalog(folder)
 const player={slots,
  html:readFileSync(new URL('./setup.html',import.meta.url),'utf8'),
@@ -56,6 +58,20 @@ const player={slots,
    const chunks=[];let n=0;
    for await(const b of req){n+=b.length;if(n>64000)return reply({},413);chunks.push(b)}
    const input=JSON.parse(Buffer.concat(chunks).toString());
+   if(op==='load-stock'){
+    const p=config.profiles.find(p=>p.name===input.name)
+    if(!p||p.kits?.length!==1||p.kits[0].weapon!==input.weapon||running||history?.paused())return reply({error:'Save and select one weapon first. Finish or discard any paused hunt.'},409)
+    const snapshot=slots.begin(config.profiles,p,true)
+    if(!snapshot)return reply({error:'A priced weapon is required.'},409)
+    const session=hunt(),ledger=new Segments(session,{state:{generation:0}})
+    ledger.begin(snapshot)
+    if(input.values){
+     if(input.values.ref||input.values.part!=='Weapon'||input.fingerprint!==ledger.book.s.active.fingerprint)return reply({},409)
+     ledger.configure({...input.values,start:session.read().start})
+     slots.store(ledger.book)
+    }
+    return reply(ledger.view())
+   }
    if(op==='log-check'||(op==='preferences'&&typeof input.lastLog==='string')){
     const path=String(input.lastLog||'').trim().replace(/^"|"$/g,'');
     if(!readableLog(path))return reply({error:'Choose a readable chat.log file.'},400);
