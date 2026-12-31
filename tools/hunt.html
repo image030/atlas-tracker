@@ -184,7 +184,7 @@ body[data-palette=Midnight] :is(p,small,label){color:#cbd2de}
 <details><summary>How to compare against your hunt</summary>Use Add secondary weapon to switch between weapons manually. Estimates assume average damage of 75% of maximum on hits and +10% base damage and base cost per damage enhancer. Amplifier damage is capped at half base damage. Extra costs such as enhancer breaks, healing and armor are excluded. Enter recorded uses including misses, then adjust spend for other costs. Damage lines alone cannot identify your weapon or count every shot. Unknown stats stay blank.</details>
 </section>
 <section><div class="row"><small>HUNT LEDGER</small><button id="csv">Export CSV</button></div>
-<div class="row"><input type="search" id="lootSearch" placeholder="Search received loot" aria-label="Search received loot"><details id="manualMU"><summary>Manual markup</summary><div class="row"><select style="min-width:215px;max-width:100%" id="priced" aria-label="Loot item"></select><span id="manualMode"></span><label>Markup <input id="rate" type="number" step="any" min="0" max="10000000"></label><button id="price">Apply</button></div></details></div>
+<div class="row"><input type="search" id="lootSearch" placeholder="Search received loot" aria-label="Search received loot"><details id="manualMU"><summary>Manual markup</summary><div class="row"><select style="min-width:215px;max-width:100%" id="priced" aria-label="Loot item"></select><span id="manualMode"></span><label>Markup <input id="rate" type="number" step="any" min="0" max="10000000"></label><button id="price">Apply</button><button type="button" id="resetMU">Reset to 100%</button></div><small>Save the hunt to remember each item’s markup on this PC. Reset clears that item’s default when saved.</small></details></div>
 <div class="stats"><span>Estimated loot · PED<b id="adjusted"></b></span><span>Return with markup<b id="mu"></b></span><span>Net with markup · PED<b id="profit"></b></span></div></section>
 <div class="lists"><section><h2>Loot breakdown</h2><p class="muHint">Click any MU % to edit. Save the hunt to keep changes.</p>
 <div id="lootSummary" role="group" aria-label="All loot this hunt">
@@ -247,6 +247,11 @@ function pricedValue(x,rate=100){
 const manualMode=markupMode('selected item');el('manualMode').append(manualMode);
 manualMode.onchange=()=>showRate(manualMode,el('rate'),manualMode.value==='percent'?100:{mode:manualMode.value,ped:0});
 el('priced').onchange=()=>showRate(manualMode,el('rate'),rates[el('priced').value]);
+el('resetMU').onclick=()=>{
+ const key=el('priced').value;
+ if(!key)return;
+ rates[key]=100;el('priced').onchange();render()
+};
 el('price').onclick=()=>{
  if(!el('priced').value||!el('rate').value||!el('rate').reportValidity())return;
  rates[el('priced').value]=readRate(manualMode,el('rate'));render()
@@ -1501,6 +1506,10 @@ function render(){slotSync();if(data)tierStatus();
  const d=data,items=Object.values(d.items).sort((a,b)=>b.value-a.value),cost=Number(el('cost').value);
  set('status',d.error?'Check log':d.end?'Finished':d.pausedAt?'Paused':d.sharing==='Private only'?'Tracking locally':'Tracking / '+d.sharing);
  set('sync',d.lastSync?'Last sync '+new Date(d.lastSync).toLocaleTimeString()+' · '+d.reported+' new broadcast reports accepted · '+d.queued+' queued · '+d.region:'');
+ if(!run.saved&&d.lootDefaults){
+  for(const [key,value] of Object.entries(d.lootDefaults))if(Object.hasOwn(d.items,key)&&!Object.hasOwn(rates,key))rates[key]=value;
+ }
+ if(d.lootDefaults===null)set('notice','Saved markup unavailable. Check prices before saving.');
  const matching=items.filter(x=>x.name.toLowerCase().includes(el('lootSearch').value.trim().toLowerCase()));
  const select=el('priced'),before=select.value;
  const names=matching.map(x=>x.name).sort();
@@ -1510,7 +1519,7 @@ function render(){slotSync();if(data)tierStatus();
   select.replaceChildren(...(names.length?names.map(n=>new Option(n,'item:'+n)):[new Option(items.length?'No matching drops':'Waiting for loot receipts…','')]));
   if(names.some(n=>'item:'+n===before))select.value=before;
   else if(names.length)select.onchange();else el('rate').value='';
-  select.disabled=el('price').disabled=el('rate').disabled=!names.length
+  select.disabled=el('resetMU').disabled=el('price').disabled=el('rate').disabled=!names.length
  }
  const withMU=x=>pricedValue(x,rates['item:'+x.name]);
  let mu=0,tt=0,qty=0;

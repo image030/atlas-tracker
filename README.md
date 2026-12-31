@@ -1,6 +1,6 @@
 # Atlas Tracker for Windows
 
-Source available · Inspect the code for build 1798651789. See [release provenance](PROVENANCE.md) and [dependency notices](THIRD-PARTY.md).
+Source available · Inspect the code for build 1798662509. See [release provenance](PROVENANCE.md) and [dependency notices](THIRD-PARTY.md).
 
 ## License scope
 
@@ -33,3 +33,5 @@ Network origin https://entropiaatlas.com
 - Run only the tests in a clean VM if you want to avoid using existing account or profile state. Running the app normally shares local state with the installed client. No private signing tools, keys, user logs or service source are required.
 
 The selected chat.log can contain private text. The local parser sees full lines. The slot selector saves private-slots-v1.json locally and can register Ctrl+Alt+number shortcuts while hunting. Disable optional shortcuts to avoid conflicts. The desktop reporter and the command-line environment configuration differ. Review tools/volunteer.mjs before running that script separately.
+
+Saving a hunt remembers per-item markup in the local hunt journal. Later hunts reuse those rates until you change or reset them.
