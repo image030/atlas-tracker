@@ -2458,7 +2458,7 @@ function tierStatus(){
  const row=equipment?.rows.find(x=>x.warning)
  const mismatch=tracking&&row&&{item:equipment.name,tier:row.tier,expected:row.warning.expected,remaining:row.warning.reported}
  stockAlert.hidden=!mismatch
- if(mismatch)stockAlert.textContent='Check '+mismatch.item+' T'+mismatch.tier+' · expected '+mismatch.expected+', log says '+mismatch.remaining+'. Review stacks →'
+ if(mismatch)stockAlert.textContent='Check '+mismatch.item+' T'+mismatch.tier+' · item total expected '+mismatch.expected+', log says '+mismatch.remaining+'. Review stacks →'
  const z=data?.slotView?.stock,button=el('tiers')
  if(!button)return
  const pending=(data?.refunds||[]).filter(x=>x.pending).length
@@ -2518,7 +2518,7 @@ function tiers(part='Weapon',name='',setup=null){
  const sound=add(prefs,'label');const beep=add(sound,'input');beep.type='checkbox';beep.checked=z.beep;add(sound,'span','Beep once')
  if(legacy)add(d,'small','Current profile uses '+legacy+' damage slots. Confirm their actual tiers and quantities before applying.')
  const tally=add(d,'small');tally.style.letterSpacing='normal'
- for(const r of kit?.rows||[])if(r.warning)add(d,'p','T'+r.tier+' · expected '+r.warning.expected+', game reported '+r.warning.reported+' remaining on the item. Check each tier, then apply to confirm. Only one break was charged.').style.color='#f5cb80'
+ for(const r of kit?.rows||[])if(r.warning)add(d,'p','T'+r.tier+' · item total expected '+r.warning.expected+', game reported '+r.warning.reported+' remaining on the item. Check each tier, then apply to confirm. Only one break was charged.').style.color='#f5cb80'
  const grid=add(d,'div'),head=add(grid,'div','','tier-row head')
  for(let t of ['Tier','Enhancer','Start','Left','PED each'])add(head,'span',t)
  const lines=[]
