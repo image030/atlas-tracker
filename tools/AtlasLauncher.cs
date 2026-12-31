@@ -1048,7 +1048,7 @@ if(msg=="recoverHeader"&&panels[2]!=null)panels[2].Header(false);if(msg.StartsWi
 
                     Console.WriteLine("Hidden dashboard over 4.5s: "+ticks.Count+" timer readings, "+drops.Count+" simulated receipt updates");
                     if(ticks.Count<4||drops.Count<6)throw new Exception("Stale panel "+panelData[10]+" "+panelData[11]);
-                    if(metrics==null||metrics.Length!=39)throw new Exception("Metric payload");
+                    if(metrics==null||metrics.Length!=42)throw new Exception("Metric payload");
                     livePanel.SelectStat(14,true);livePanel.Tile(14,true);
                     if(!livePanel.tiles[14].Visible)throw new Exception("Hit tile missing");
                     livePanel.tiles[14].Size=new Size(230,110);livePanel.DockAll();
@@ -1155,7 +1155,7 @@ if(msg=="recoverHeader"&&panels[2]!=null)panels[2].Header(false);if(msg.StartsWi
                         if(!check.cards[6].Visible||check.data[6].Text!="All time"||check.cards[6].Height!=70)throw new Exception("Returns module");
                         var proof=new HuntFloat(compact,x=>{},true);
                         proof.Width=compact?306:460;
-                        var sampleMetrics=new string[39];
+                        var sampleMetrics=new string[42];
                         sampleMetrics[1]="1,1.3;1.4,1.6;2.5,1.3;1,1.6;0.8,1.2;1.8,1.2;1.9,1.3;0.4,1.2;2.3,1.1;1.5,1.2";
                         string[] stats={"106.25%","+5.0000","85.0000","80.0000","117.34","4.1600","2.25%"};
                         Array.Copy(stats,0,sampleMetrics,2,stats.Length);

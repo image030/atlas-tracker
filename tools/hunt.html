@@ -126,7 +126,7 @@ body[data-palette=Midnight] :is(p,small,label){color:#cbd2de}
 <label>Armor repair (PED)<input id="armorRepair" type="number" step="any" min="0" placeholder="Actual paid"></label>
 <label>Plate repair (PED)<input id="plateRepair" type="number" step="any" min="0" placeholder="Actual paid"></label><p>Use measured repair totals across all slots. Leave unknown amounts blank. Omit these amounts from other repairs. Armor and plate wear are never inferred from incoming damage.</p><p>Include only repairs outside weapon spend. Damage enhancer cost uses the replacement price less returned shrapnel. Enter the TT price per pill or food and its markup to include it.</p>
 <table><thead><tr><th>Include</th><th>Item</th><th>Uses</th><th>Unit (PED)</th><th>Markup %</th><th>Refund</th><th>Cost (PED)</th></tr></thead><tbody id="costRows"></tbody></table>
-<h2 id="reviewTotal"></h2><p id="reviewNote" role="status"></p><div class="row"><button id="saveReview">Save hunt</button><button id="cancelReview">Back to summary</button><button id="dropReview">Discard hunt</button></div></dialog>
+<h2 id="reviewTotal"></h2><div id="reviewBlocks"></div><p id="reviewNote" role="status"></p><div class="row"><button id="saveReview">Save hunt</button><button id="cancelReview">Back to summary</button><button id="dropReview">Discard hunt</button></div></dialog>
 <section id="encounters"><div class="row"><h2>Last mob</h2><strong id="lastSummary"></strong></div>
 <details><summary id="killHeading">Kill breakdown</summary>
 <p>Estimated from outgoing hits followed by loot or a no-loot message. Drops in the same burst are grouped. Shared damage, late loot or multiple targets can shift the boundary. Costs use single-weapon estimates before repairs and buffs.</p>
@@ -1329,10 +1329,18 @@ function ledgerTable(id,rows){
  const table=el(id);table.replaceChildren();
  for(const cells of rows){const row=table.insertRow();for(const value of cells)row.insertCell().textContent=value}
 }
+const blockHint='Zero incoming damage is consistent with a block. It does not confirm a specific effect or decay. Blocked criticals are included in blocks. Critical hit rate uses damaging hits.'
+const attemptsFor=x=>x?x.hits+x.dodges+x.evades+x.deflects+x.misses+(x.blocks||0):0
 function combatRows(c){
  return [['Your attacks',c.out],['Incoming attacks',c.incoming]].map(([title,x])=>{
-  const attempts=x.hits+x.dodges+x.evades+x.deflects+x.misses;
+  const attempts=attemptsFor(x);
   const rows=[['Hits',x.hits,attempts],['Critical hits',x.crits,x.hits],['Dodged',x.dodges,attempts],['Evaded',x.evades,attempts],['Deflected',x.deflects,attempts]];
+  if(x===c.incoming){
+   if(x.blocks==null||x.partialBlocks){
+    rows.push(['Blocks (0 damage)',null,null],['Blocked criticals',null,null])
+    if(x.partialBlocks)rows.push(['Blocks since upgrade',x.blocks,null],['Blocked crits since upgrade',x.blockedCrits,x.blocks])
+   }else rows.push(['Blocks (0 damage)',x.blocks,attempts],['Blocked criticals',x.blockedCrits,x.blocks])
+  }
   if(x.misses)rows.push(['Missed',x.misses,attempts]);
   return {title,attempts,rows,x}
  })
@@ -1349,7 +1357,11 @@ function renderFight(id,d){
   heading.textContent=title.toUpperCase()+' · '+attempts+' ATTEMPTS';section.append(heading);
   for(const [name,n,total] of rows){
    const line=document.createElement('div'),count=document.createElement('span'),rate=document.createElement('b');
-   line.className='result';count.textContent=n+' / '+total;rate.textContent=combatRate(n,total);
+   line.className='result';count.textContent=n==null?'Unknown':total==null?String(n):n+' / '+total;rate.textContent=combatRate(n,total);
+   if(x===c.incoming){
+    line.title=x.blocks==null||x.partialBlocks?'Legacy hits can include zero damage. Full block counts are unavailable.':blockHint
+    if(name.startsWith('Block'))line.setAttribute('aria-description',line.title)
+   }
    line.append(name,count,rate);section.append(line)
   }
   damage.textContent='Damage '+fmt(x.damage,1)+' · Peak '+(x.hits?fmt(x.peak,1):'—')+' · Mean crit '+(x.crits?fmt(x.critDamage/x.crits,1):'—');
@@ -1385,7 +1397,7 @@ function csvText(d){
   const record=(title,name,n,total)=>rows.push([title,'',name,'','','','','','','',+n.toFixed(5),total??'',total?Number((n*100/total).toFixed(4)):'']);
   for(const {title,attempts,rows:events,x} of combatRows(d.combat)){
    record(title,'Attempts',attempts);
-   for(const event of events)record(title,...event);
+   for(const event of events)if(event[1]==null)rows.push([title,'',event[0],'','','','','','','','Unknown']);else record(title,...event);
    record(title,'Damage',x.damage);record(title,'Peak hit',x.peak);record(title,'Critical damage',x.critDamage)
   }
   record('Recovery','Healed HP',d.combat.healed);record('Recovery','Heals',d.combat.heals);record('Recovery','Deaths',d.combat.deaths);record('Loot','No-loot messages',d.noLoot||0)
@@ -1907,6 +1919,9 @@ function calculateReview(){
  const valid=[...el('review').querySelectorAll('input[type=number]')].every(x=>x.validity.valid)&&lines.every(x=>!x.include||x.unit>0&&x.markup>0)&&total>=0;
  el('saveReview').disabled=!valid;
  set('reviewNote',valid?(data.refunds?.some(x=>x.pending||x.unit==null)?'Check pending or unpriced breaks. Only selected costs are included.':''):'Check the selected prices, markup and costs.');
+ const incoming=data.combat?.incoming
+ set('reviewBlocks',!incoming?'':incoming.blocks==null||incoming.partialBlocks?'Blocks · Unknown for legacy hunt':'Blocks (0 damage) '+incoming.blocks+' / '+attemptsFor(incoming)+' incoming · '+incoming.blockedCrits+' blocked criticals')
+ el('reviewBlocks').title=blockHint
  set('reviewTotal','Spend '+fmt(total,4)+' PED / TT return '+(total&&base?fmt(data.loot/100/total)+'%':'unknown'));
  return {lines,base,bonusHits,repair,armorRepair,plateRepair,otherRepair:el('repair').value,other,total,valid};
 }
@@ -2076,9 +2091,11 @@ function sendBanner(){
  const c=data?.combat,rows=data?.kills||[],out=c?.out,inc=c?.incoming
  const values=[val('ret'),val('net'),val('loot'),el('cost').value||'—',val('rolling'),val('actual'),combatRate(out?.crits,out?.hits),val('average'),rows.length,val('damage'),c?.healed,c?.heals,c?.deaths]
  for(const x of [out,inc]){
-  const n=x?x.hits+x.dodges+x.evades+x.deflects+x.misses:0
+  const n=attemptsFor(x)
   values.push(n,x?.hits,x?.crits,x?.dodges,x?.evades,x?.deflects,x?.misses,combatRate(x?.hits,n),combatRate(x?.crits,x?.hits),x?fmt(x.damage,1):null,x?fmt(x.peak,1):null,x?.crits?fmt(x.critDamage/x.crits,1):null)
  }
+ const known=inc?.blocks!=null&&!inc.partialBlocks
+ values.push(known?inc.blocks:null,known?inc.blockedCrits:null,known?combatRate(inc.blocks,attemptsFor(inc)):null)
  if(appBridge){
   const items=Object.values(data?.items||{}).sort((a,b)=>a.name.localeCompare(b.name))
   const list=items.map(x=>[x.name.replace(/[|\r\n\t]/g,' '),x.qty.toLocaleString('en-US'),money(x.value)].join('\t'))
@@ -2087,7 +2104,7 @@ function sendBanner(){
  const bars=rows.slice(-60).map(k=>[k.loot/10000,killPrice(k,run)??''].join(',')).join(';')
  if(el('allMetrics')?.open){
   const grid=el('metricGrid');
-  const names=['TT return','Net PED','Loot PED','Spend PED','Last mob DPS','Damage / PEC','Critical %','Hunt DPS','Est. kills','Damage','HP healed','Heal events','Deaths','Attacks','Hits','Critical hits','Dodged','Evaded','Deflected','Missed','Hit rate','Crit rate','Damage dealt','Peak hit','Mean critical','Incoming','Hits taken','Crits taken','You dodged','You evaded','You deflected','Enemy missed','Hit taken %','Crit taken %','Damage taken','Peak taken','Mean crit taken'];
+  const names=['TT return','Net PED','Loot PED','Spend PED','Last mob DPS','Damage / PEC','Critical %','Hunt DPS','Est. kills','Damage','HP healed','Heal events','Deaths','Attacks','Hits','Critical hits','Dodged','Evaded','Deflected','Missed','Hit rate','Crit rate','Damage dealt','Peak hit','Mean critical','Incoming','Hits taken','Crits taken','You dodged','You evaded','You deflected','Enemy missed','Hit taken %','Crit taken %','Damage taken','Peak taken','Mean crit taken','Blocks (0 damage)','Blocked criticals','Block rate'];
   if(!grid.children.length)for(const label of names){const cell=document.createElement('div');cell.textContent=label;cell.append(document.createElement('b'));grid.append(cell)}
   values.forEach((v,i)=>grid.children[i].lastChild.textContent=v??'—')
  }
@@ -2149,7 +2166,7 @@ function targets(cost,d){
  const actions=el(tracking?'quickHud':'profile').parentElement;
  if(el('saveProfile').parentElement!==actions)actions.append(el('saveProfile'));
  el('kitInfo').hidden=!tracking&&(!run.kits.length||run.kits[0].weapon===el('profile').value);
- const events=d.weaponUses||d.hits||d.recent.length||Object.keys(d.skills||{}).length||d.combat?.incoming.hits||d.refunds?.length;
+ const events=d.weaponUses||d.hits||d.recent.length||Object.keys(d.skills||{}).length||attemptsFor(d.combat?.incoming)||d.refunds?.length;
  const progress=!tracking?'':d.error?'Check the log file. '+d.error:d.pausedAt?'Hunt paused · buff clocks continue':d.end?'Hunt finished':events?[ [d.hits,'hit'],[Object.keys(d.items).length,'loot type'],[Object.keys(d.skills||{}).length,'skill'] ].map(([n,label])=>n+' '+label+(n===1?'':'s')).join(' / '):Date.now()-d.start>60000?'No events yet. Check the log path, English system messages and loot logging.':'Listening for new game events…';
  if(el('activityNote').textContent!==progress)set('activityNote',progress);
  set('kitInfo',!run.kits.length?'Loot, combat and skills only':run.kits.length===1?run.kits[0].weapon:run.kits.length+' weapons');

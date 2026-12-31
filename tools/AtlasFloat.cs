@@ -126,7 +126,7 @@ partial class HuntFloat : AtlasFloat {
     bool arranging;
     static readonly string[] labels={"TT return","Net PED","Loot PED","Spend PED","Last mob DPS","Damage / PEC","Critical %","Hunt DPS","Est. kills","Damage","HP healed","Heal events","Deaths",
         "Attacks","Hits","Critical hits","Dodged","Evaded","Deflected","Missed","Hit rate","Crit rate","Damage dealt","Peak hit","Mean critical",
-        "Incoming","Hits taken","Crits taken","You dodged","You evaded","You deflected","Enemy missed","Hit taken %","Crit taken %","Damage taken","Peak taken","Mean crit taken"};
+        "Incoming","Hits taken","Crits taken","You dodged","You evaded","You deflected","Enemy missed","Hit taken %","Crit taken %","Damage taken","Peak taken","Mean crit taken","Blocks (0 damage)","Blocked criticals","Block rate"};
     static readonly string[] names=Names();
     internal bool[] selected=new bool[labels.Length];
     internal readonly AtlasFloat[] tiles=new AtlasFloat[labels.Length];
@@ -173,6 +173,7 @@ partial class HuntFloat : AtlasFloat {
         if(!test)preference=System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"EntropiaAtlas",compact?"hud-stats.txt":"panel-stats.txt");
         string saved="";
         try{if(preference!=null&&System.IO.File.Exists(preference))saved=System.IO.File.ReadAllText(preference);}catch(System.IO.IOException){}catch(UnauthorizedAccessException){}
+        if(saved.Length==37)saved=saved.PadRight(labels.Length,'0');
         legacyStats=saved.Length==labels.Length;
         for(int i=0;i<labels.Length;i++){
             int id=i,section=i<4?0:1;
@@ -581,8 +582,10 @@ partial class HuntFloat {
     // IDs 0..8 retain the bridge order. Individual metric IDs are offset by 11.
     static string[] Names(){
         var n=new List<string>(legacy);
-        n.AddRange(new[]{"Defense","Rated combat"});n.AddRange(labels);
+        n.AddRange(new[]{"Defense","Rated combat"});n.AddRange(new ArraySegment<string>(labels,0,37));
         n.AddRange(new[]{"Time","Markup %","Pet","Quick 1","Quick 2","Quick 3"});
+        // Append after legacy time, markup, pet and quick actions to preserve saved IDs.
+        n.AddRange(new ArraySegment<string>(labels,37,labels.Length-37));
         return n.ToArray();
     }
     internal bool mid;
@@ -824,7 +827,7 @@ internal void ApplyScale(int value){
                     shown[1]=shown[9]=on;
                     if(first&&on&&legacyStats){
                         shown[1]=selected[4]&&selected[5]&&selected[6];
-                        for(int j=shown[1]?7:4;j<labels.Length;j++)if(selected[j])shown[11+j]=true;
+                        for(int j=shown[1]?7:4;j<labels.Length;j++)if(selected[j])shown[j<37?11+j:54+j-37]=true;
                     }
                 }else if(!first||on&&i!=7||!on&&(i==3||i==4||i==7))shown[i]=on;
             }
@@ -844,7 +847,7 @@ internal void ApplyScale(int value){
         oldBanner=V(16);prevMask=maskNow;loaded=true;
     }
     bool Detail(int id){return mode==0||parts[id]!=null;}
-    bool Small(int i){return i>=11&&i<50;}
+    bool Small(int i){return i>=11&&(i<50||i>=54);}
     int SizeInk(int i,int w,AtlasFloat floating){
         var c=ink[i];bool small=Small(i);
         int header=D(small?1:mode==0?36:mode==2?28:32);
@@ -948,7 +951,7 @@ protected override bool ProcessCmdKey(ref Message msg,Keys k){
         return h;
     }
     string Value(int id){
-        string v=id<48?M(id-11):id<50?V(id-38):V(id-38).Replace('\n',' ');
+        string v=id>=54?M(37+id-54):id<48?M(id-11):id<50?V(id-38):V(id-38).Replace('\n',' ');
         double n;if((id==12||id==14)&&double.TryParse(v,System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out n)){if(id==12&&n>0&&!v.StartsWith("+"))return "+"+v;if(id==14)return n.ToString("F4",System.Globalization.CultureInfo.InvariantCulture);}
         return String.IsNullOrEmpty(v)?"—":v;
     }
@@ -979,7 +982,7 @@ Cursor=Cursors.Hand;TabStop=true;KeyDown+=(s,e)=>{if(h.editing)h.OrderKey(i,e);e
             MouseClick+=(s,e)=>{
                 if(h.editing||e.Button!=MouseButtons.Left)return;
                 if(h.Small(i)&&e.X>=Width-host.D(25)&&e.Y<host.D(25)){h.Detach(i);return;}
-                if(i>=50){h.send(i==50?"pet":"quick"+(i-51));return;}
+                if(i>=50&&i<54){h.send(i==50?"pet":"quick"+(i-51));return;}
                 if(i!=3||stride<1||h.V(9)=="closed")return;
                 int j=host.L(e.Y)/stride;if(j>=rows.Length||rows[j].Length!=6)return;
                 var r=rows[j];int actionY=host.L(e.Y)%stride;
@@ -987,7 +990,7 @@ Cursor=Cursors.Hand;TabStop=true;KeyDown+=(s,e)=>{if(h.editing)h.OrderKey(i,e);e
                 if(e.X>=Width-host.D(28)&&r[5]=="1")h.send("timer|end|"+r[3]+"|"+r[4]);
                 else if(h.V(9)=="live"&&e.X>=Width-host.D(81)&&e.X<Width-host.D(28))h.send("timer|renew|"+r[3]+"|"+r[4]);
             };
-            DoubleClick+=(s,e)=>{if(!h.editing&&id!=3&&id<50)h.Detach(id);};
+            DoubleClick+=(s,e)=>{if(!h.editing&&id!=3&&(id<50||id>=54))h.Detach(id);};
         }
         internal int Measure(int w){
             detail=host.Detail(id);
@@ -1026,9 +1029,9 @@ Cursor=Cursors.Hand;TabStop=true;KeyDown+=(s,e)=>{if(h.editing)h.OrderKey(i,e);e
                 Write(g,(h.editing?"⠿ ":"")+Caption(id).ToUpperInvariant(),9,y,w-34,10,muted);
                 bool ped=id>=12&&id<=14;
                 Color tone=id==11?Gold:id!=12?white:v.StartsWith("+")?Color.FromArgb(38,200,121):v.StartsWith("-")||v.StartsWith("−")?Color.FromArgb(239,144,82):white;
-                Write(g,v,9,y+18,w-(ped?43:16),id>=50?14:23+h.textOffset,tone);
+                Write(g,v,9,y+18,w-(ped?43:16),id>=50&&id<54?14:23+h.textOffset,tone);
                 if(ped){using(var font=new Font("Segoe UI Semibold",23+h.textOffset,GraphicsUnit.Pixel))Write(g,"PED",Math.Min(w-30,9+TextRenderer.MeasureText(g,v,font).Width),y+27,28,10,muted);}
-                if(id<50)Write(g,h.parts[id]==null?"↗":"↙",w-20,2,18,12,muted);
+                if(id<50||id>=54)Write(g,h.parts[id]==null?"↗":"↙",w-20,2,18,12,muted);
                 return;
             }
             if(id==3||id==4){
