@@ -2479,7 +2479,7 @@ function tierStatus(){
  const z=data?.slotView?.stock,button=el('tiers')
  if(!button)return
  const pending=(data?.refunds||[]).filter(x=>x.pending).length
- button.textContent='Enhancers'+(pending?' · '+pending:'');button.title=pending?'Review pending breaks':'Manage stacks';const missing=data?.slotView?.active?.tierEffect?.notes;button.style.color=missing?.length?'#e5c88e':'';if(missing?.length)button.title+=' · Projection excludes '+missing.join(', ')
+ button.textContent='Enhancers'+(pending?' · '+pending+' pending':'');button.title=pending?'Review pending breaks':'Manage stacks';const missing=data?.slotView?.active?.tierEffect?.notes;button.style.color=missing?.length?'#e5c88e':'';if(missing?.length)button.title+=' · Projection excludes '+missing.join(', ')
  if(!tracking||!z){if(tierShown)appBridge?.postMessage('tierHide');tierOn=false;tierShown='';return}
  const sig=data.start+'|'+z.alerts
  if(tierPing&&tierPing.split('|')[0]===String(data.start)&&sig!==tierPing&&z.beep)appBridge?.postMessage('tierSound')
@@ -2552,8 +2552,8 @@ function tiers(part='Weapon',name='',setup=null){
  function size(){for(const r of lines){r.row.style.display=r.tier<=+unlocked.value?'grid':'none';r.update()}}
  function totals(){
  const rows=lines.filter(x=>x.tier<=+unlocked.value&&x.type.value)
- const used=(setup?[]:data.refunds||[]).filter(x=>!x.pending&&x.part===part&&x.item===name&&(x.loadout==null||x.loadout===v.active.id)).length
- tally.textContent=(setup?setup.input.name+' · ':used+' broken · ')+rows.reduce((t,x)=>t+Number(x.qty.value||0),0)+' left · '+rows.filter(x=>+x.qty.value>0).length+' active '+(rows.filter(x=>+x.qty.value>0).length===1?'tier':'tiers')
+ const refunds=setup?[]:data.refunds||[],used=refunds.filter(x=>!x.pending&&x.part===part&&x.item===name&&(x.loadout==null||x.loadout===v.active.id)).length,pending=refunds.filter(x=>x.pending).length
+ tally.textContent=(setup?setup.input.name+' · ':used+' applied'+(pending?' · '+pending+' pending total':'')+' · ')+rows.reduce((t,x)=>t+Number(x.qty.value||0),0)+' left · '+rows.filter(x=>+x.qty.value>0).length+' active '+(rows.filter(x=>+x.qty.value>0).length===1?'tier':'tiers')
  }
  grid.addEventListener('input',totals);grid.addEventListener('change',totals);unlocked.addEventListener('change',totals);totals()
  low.oninput=unlocked.onchange=size;size()
